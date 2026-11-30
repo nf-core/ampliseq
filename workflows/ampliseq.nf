@@ -722,6 +722,7 @@ workflow AMPLISEQ {
     DECONTAM (
         ch_asv_table,
         ch_decontam_metadata,
+        params.decontam,
         params.decontam_decontaminate_method,
         params.decontam_decontaminate_threshold,
         params.decontam_notcontaminant_threshold

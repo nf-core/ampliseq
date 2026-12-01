@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### `Changed`
 
 - [#1141](https://github.com/nf-core/ampliseq/pull/1141) - Change version to 3.2.0dev (by @d4straub)
+- [#XXXX](https://github.com/nf-core/ampliseq/pull/XXXX) - `--consolidate_taxonomies most-specific` and `score` are now documented as experimental, since the methods have not been benchmarked (by @erikrikarddaniel)
 
 ### `Fixed`
 

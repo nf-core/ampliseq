@@ -85,8 +85,12 @@ process DECONTAM {
     if('$method' %in% c("combined", "minimum", "either", "both") && !(has_controls && has_concentrations)) {
         stop("DECONTAM: method '", '$method', "' requires both negative control samples (`control`) and DNA quantitation values (`quant_reading`), but at least one is missing.")
     }
-    if("none" != '$decontam_mode' && "control" %in% colnames(metadata) && !has_controls) {
-        warning("DECONTAM: the sample sheet has a `control` column, but no control sample is available at this step; continuing without controls.")
+    if("control" %in% colnames(metadata) && !has_controls &&
+        '$method' %in% c("auto", "prevalence", "combined", "minimum", "either", "both")) {
+        stop(paste0(
+            "DECONTAM: the sample sheet has a `control` column, but no control sample is available at this step. ",
+            "Mark controls with `control` in the sample sheet, keep them past `--min_read_counts`, ",
+            "or remove the `control` column."))
     }
 
     # start dataframe for logging feature numbers

@@ -193,7 +193,7 @@ nextflow_process {
         }
     }
 
-    test("frequency method without a control sample succeeds") {
+    test("frequency method with a control column but no control sample succeeds") {
 
         when {
             params {
@@ -251,6 +251,37 @@ nextflow_process {
             assertAll(
                 { assert process.success },
                 { assert path(process.out.decontaminated_abundances[0]).exists() }
+            )
+        }
+    }
+
+    test("auto method with a control column but no control sample fails") {
+
+        when {
+            params {
+                seed = 100
+            }
+            process {
+                """
+                def dir = File.createTempDir()
+                def abundances = new File(dir, "abundances.tsv")
+                abundances.text = "ASV_ID\\tS1\\tS2\\tC2\\nasv1\\t10\\t1\\t0\\nasv2\\t0\\t5\\t2\\n"
+                def metadata = new File(dir, "metadata.tsv")
+                metadata.text = "sample\\tcontrol\\tquant_reading\\nS1\\tsample\\t10\\nS2\\tsample\\t20\\nC2\\tsample\\t30\\n"
+                input[0] = file(abundances.absolutePath)
+                input[1] = file(metadata.absolutePath)
+                input[2] = "decontaminate"
+                input[3] = "auto"
+                input[4] = 0.1
+                input[5] = 0.5
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert process.errorReport.contains("DECONTAM: the sample sheet has a `control` column, but no control sample is available at this step") }
             )
         }
     }

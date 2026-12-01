@@ -187,7 +187,10 @@ Furthermore, Decontam tests two hypothesis, whether features [_are_ contaminants
 
 By default, the information of contaminants or non-contaminants are not further used. However, contaminants are removed with `--decontam decotaminate` from subsequent analysis or only non-contaminants are retained with `--decontam notcontaminant`.
 
-Decontamination requires usable input. The sample sheet must supply at least one negative control sample (column `control` with value `control`) or at least one DNA quantitation value (column `quant_reading`). Samples removed before decontamination, for example by `--min_read_counts`, no longer count. Decontamination stops with an error when neither input is available, including with `--decontam none`. The selected method also determines the required input: `frequency` requires `quant_reading` values, `prevalence` requires control samples, and `combined`, `minimum`, `either` and `both` require both. `--decontam notcontaminant` requires control samples.
+Decontamination requires usable input.
+The sample sheet must supply at least one negative control sample (column `control` with value `control`) or at least one DNA quantitation value (column `quant_reading`). Samples removed before decontamination, for example by `--min_read_counts`, no longer count.
+Decontamination stops with an error when neither input is available, including with `--decontam none`. When a `control` column is present but no sample is marked `control`, it also stops for methods that can use controls (`auto`, `prevalence`, `combined`, `minimum`, `either`, `both`); `frequency` ignores controls and remains valid.
+The selected method also determines the required input: `frequency` requires `quant_reading` values, `prevalence` requires control samples, and `combined`, `minimum`, `either` and `both` require both. `--decontam notcontaminant` requires control samples.
 
 ### Taxonomic classification
 

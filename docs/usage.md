@@ -263,6 +263,10 @@ A database that lacks a group can still give high bootstrap values for it, e.g. 
 - `Supergroup`/`Subdivision` have no counterpart in the standard levels and are dropped from the consolidated table. Each database's own unmodified table is still published under `dada2/`, so nothing is lost.
 - `most-specific` scores a database by how many of these levels it resolved, so a database with more intermediate rank names doesn't win purely by having more columns. A `Domain`/`Kingdom` pair counts once, as does a `Division`/`Phylum` pair.
 - This mapping isn't perfect everywhere in PR2 -- e.g. Metazoa's phylum-level names sit in `Class`, one level below `Division` -- but matches PR2's primary use case (protists, whose phylum-equivalent groups are in `Division`).
+- PR2 fills ranks it has no taxon for with the parent's name plus `_X`, `_XX` etc. (e.g. `Proteobacteria_X`), and many species with `Genus_sp.`.
+  Such placeholder names do not count as resolved ranks in `most-specific` or `score`, but are kept in the consolidated table.
+- Both methods compare how deep each database resolved an ASV, not the names it used.
+  Databases with different nomenclatures, e.g. PR2's `Proteobacteria` and GTDB's `Pseudomonadota`, can therefore split one group over two names in the consolidated table.
 
 #### Consolidation across classifiers
 

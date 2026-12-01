@@ -559,4 +559,149 @@ nextflow_process {
             )
         }
     }
+
+    test("most-specific: a Genus_sp. placeholder species is not a deeper assignment") {
+
+        when {
+            process {
+                """
+                def dir = File.createTempDir()
+                def tables = [
+                    "gtdb": "ASV_ID|Kingdom|Phylum|Class|Order|Family|Genus|Species|confidence|sequence;asv1|Bacteria|Pseudomonadota|Gammaproteobacteria|Pseudomonadales|Pseudomonadaceae|Pseudomonas||90|ACGT;",
+                    "pr2": "ASV_ID|Kingdom|Phylum|Class|Order|Family|Genus|Species|confidence|sequence;asv1|Bacteria|Proteobacteria|Gammaproteobacteria|Pseudomonadales|Pseudomonadaceae|Pseudomonas|Pseudomonas_sp.|80|ACGT;"
+                ]
+                def files = ["gtdb", "pr2"].collect { key ->
+                    def f = new File(dir, "tax_\${key}.tsv")
+                    f.text = tables[key].replace("|", "\\t").replace(";", "\\n")
+                    file(f.absolutePath)
+                }
+                input[0] = files
+                input[1] = "most-specific"
+                input[2] = "DADA2:gtdb,DADA2:pr2"
+                input[3] = "Kingdom,Phylum,Class,Order,Family,Genus,Species"
+                input[4] = "consolidated.tsv"
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.tsv[0]).readLines().collect { it.split("\t", -1) as List }
+            def header = rows[0]
+            def asv1 = rows.find { it[0] == "asv1" }
+            assertAll(
+                { assert process.success },
+                // both resolve Genus, so the first-listed database wins the tie
+                { assert asv1[header.indexOf("database")] == "gtdb" }
+            )
+        }
+    }
+
+    test("most-specific: _X and _XX placeholder ranks are not counted as assigned") {
+
+        when {
+            process {
+                """
+                def dir = File.createTempDir()
+                def tables = [
+                    "gtdb": "ASV_ID|Kingdom|Phylum|Class|Order|Family|Genus|Species|confidence|sequence;asv1|Bacteria|Actinomycetota|Actinomycetes|||||90|ACGT;",
+                    "pr2": "ASV_ID|Kingdom|Phylum|Class|Order|Family|Genus|Species|confidence|sequence;asv1|Bacteria|Actinobacteria|Actinobacteria_X|Actinobacteria_XX|Actinobacteria_XXX|||80|ACGT;"
+                ]
+                def files = ["gtdb", "pr2"].collect { key ->
+                    def f = new File(dir, "tax_\${key}.tsv")
+                    f.text = tables[key].replace("|", "\\t").replace(";", "\\n")
+                    file(f.absolutePath)
+                }
+                input[0] = files
+                input[1] = "most-specific"
+                input[2] = "DADA2:gtdb,DADA2:pr2"
+                input[3] = "Kingdom,Phylum,Class,Order,Family,Genus,Species"
+                input[4] = "consolidated.tsv"
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.tsv[0]).readLines().collect { it.split("\t", -1) as List }
+            def header = rows[0]
+            def asv1 = rows.find { it[0] == "asv1" }
+            assertAll(
+                { assert process.success },
+                { assert asv1[header.indexOf("database")] == "gtdb" }
+            )
+        }
+    }
+
+    test("most-specific: a real species wins, and placeholder names stay in the output") {
+
+        when {
+            process {
+                """
+                def dir = File.createTempDir()
+                def tables = [
+                    "gtdb": "ASV_ID|Kingdom|Phylum|Class|Order|Family|Genus|Species|confidence|sequence;asv1|Bacteria|Pseudomonadota|Alphaproteobacteria|Pelagibacterales|Pelagibacteraceae|||90|ACGT;",
+                    "pr2": "ASV_ID|Kingdom|Phylum|Class|Order|Family|Genus|Species|confidence|sequence;asv1|Bacteria|Proteobacteria|Proteobacteria_X|Pelagibacterales|Pelagibacteraceae|Pelagibacter|Pelagibacter_sp003209915|80|ACGT;"
+                ]
+                def files = ["gtdb", "pr2"].collect { key ->
+                    def f = new File(dir, "tax_\${key}.tsv")
+                    f.text = tables[key].replace("|", "\\t").replace(";", "\\n")
+                    file(f.absolutePath)
+                }
+                input[0] = files
+                input[1] = "most-specific"
+                input[2] = "DADA2:gtdb,DADA2:pr2"
+                input[3] = "Kingdom,Phylum,Class,Order,Family,Genus,Species"
+                input[4] = "consolidated.tsv"
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.tsv[0]).readLines().collect { it.split("\t", -1) as List }
+            def header = rows[0]
+            def asv1 = rows.find { it[0] == "asv1" }
+            assertAll(
+                { assert process.success },
+                // without its placeholder Class, pr2 still resolves one rank more, a species named after a genome
+                { assert asv1[header.indexOf("database")] == "pr2" },
+                { assert asv1[header.indexOf("Class")] == "Proteobacteria_X" },
+                { assert asv1[header.indexOf("Species")] == "Pelagibacter_sp003209915" }
+            )
+        }
+    }
+
+    test("score: a Genus_sp. placeholder species is not a deeper assignment") {
+
+        when {
+            process {
+                """
+                def dir = File.createTempDir()
+                def tables = [
+                    "gtdb": "ASV_ID|Kingdom|Genus|Species|confidence|kingdom_confidence|genus_confidence|species_confidence|sequence;asv1|Bacteria|Pseudomonas||0.9|1|0.9|0.4|ACGT;",
+                    "pr2": "ASV_ID|Kingdom|Genus|Species|confidence|kingdom_confidence|genus_confidence|species_confidence|sequence;asv1|Bacteria|Pseudomonas|Pseudomonas_sp.|0.9|1|0.9|0.9|ACGT;"
+                ]
+                def files = ["gtdb", "pr2"].collect { key ->
+                    def f = new File(dir, "tax_\${key}.tsv")
+                    f.text = tables[key].replace("|", "\\t").replace(";", "\\n")
+                    file(f.absolutePath)
+                }
+                input[0] = files
+                input[1] = "score"
+                input[2] = "DADA2:gtdb,DADA2:pr2"
+                input[3] = "Kingdom,Genus,Species"
+                input[4] = "consolidated.tsv"
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.tsv[0]).readLines().collect { it.split("\t", -1) as List }
+            def header = rows[0]
+            def asv1 = rows.find { it[0] == "asv1" }
+            assertAll(
+                { assert process.success },
+                // equal at Genus, so the first-listed database wins the tie
+                { assert asv1[header.indexOf("database")] == "gtdb" }
+            )
+        }
+    }
 }

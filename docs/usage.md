@@ -249,6 +249,11 @@ Bootstrap values of 1 in several databases give `score` no basis for choosing, a
 A database that lacks a group can still give high bootstrap values for it, e.g. a bacterial database classifying chloroplast 16S sequences.
 `score` compares DADA2 results only.
 
+> [!WARNING]
+> Consolidation with `--consolidate_taxonomies most-specific` or `score` is experimental, also across classifiers.
+> The methods have not been benchmarked, and a consolidated taxonomy is not necessarily more accurate than that of a single database.
+> Check the result against the tables of the individual databases and classifiers, which are always published.
+
 **Rank vocabulary across databases**
 
 - Most databases use `Domain` or `Kingdom` followed by `Phylum,Class,Order,Family,Genus,Species`.

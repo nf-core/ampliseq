@@ -112,8 +112,12 @@ process CONSOLIDATE_TAXONOMY {
     slots <- unique(lapply(score_cols, function(r) sort(intersect(c(r, rank_synonyms[r]), score_cols))))
     assigned <- matrix(FALSE, nrow = nrow(combined), ncol = length(slots))
     slot_conf <- matrix(NA_real_, nrow = nrow(combined), ncol = length(slots))
+    # PR2 names a missing taxon after its parent (Genus_sp., Order_X, Order_XX); such names add no depth
+    is_placeholder <- function(x) grepl("_X+\$|_sp[.]\$", x)
     for (i in seq_along(slots)) {
-        assigned[, i] <- rowSums(!is.na(combined[, slots[[i]], drop = FALSE])) > 0
+        rank_values <- as.matrix(combined[, slots[[i]], drop = FALSE])
+        rank_values[is_placeholder(rank_values)] <- NA
+        assigned[, i] <- rowSums(!is.na(rank_values)) > 0
         conf_cols <- intersect(paste0(tolower(slots[[i]]), "_confidence"), colnames(combined))
         if (length(conf_cols) > 0) {
             slot_conf[, i] <- suppressWarnings(apply(combined[, conf_cols, drop = FALSE], 1, max, na.rm = TRUE))

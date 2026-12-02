@@ -638,6 +638,7 @@ workflow AMPLISEQ {
 
         //merge if several runs, otherwise just publish
         DADA2_MERGE (
+            single_end,
             DADA2_STATS.out.stats.map { _meta, stats -> stats }.collect(),
             DADA2_RMCHIMERA.out.rds.map { _meta, rds -> rds }.collect() )
 
@@ -721,6 +722,7 @@ workflow AMPLISEQ {
     DECONTAM (
         ch_asv_table,
         ch_decontam_metadata,
+        params.decontam,
         params.decontam_decontaminate_method,
         params.decontam_decontaminate_threshold,
         params.decontam_notcontaminant_threshold

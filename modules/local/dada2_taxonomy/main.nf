@@ -28,7 +28,7 @@ process DADA2_TAXONOMY {
     suppressPackageStartupMessages(library(dada2))
     set.seed($seed) # Initialize random number generator for reproducibility
 
-    # Counted as assignTaxonomy() does, which reads UNITE headers from their fifth field
+    # Counted as assignTaxonomy() does: in UNITE (fungi/eukaryote) headers, only the fifth |-separated field is the taxonomy
     ref_tax <- trimws(Biostrings::fasta.index(\"$database\")\$desc)
     if (all(grepl("FU\\\\|re[pf]s", ref_tax[1:10]))) ref_tax <- sapply(strsplit(ref_tax, "\\\\|"), function(x) x[5])
     n_strings <- length(unique(ref_tax))

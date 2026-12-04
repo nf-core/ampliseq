@@ -248,6 +248,22 @@ With `--skip_dada_addspecies`, these databases assign no species.
 A database given with `--dada_ref_tax_custom` that has more than 65,535 distinct headers stops the pipeline with an error.
 End its headers at genus and give the species with `--dada_ref_tax_custom_sp`.
 
+The limit is specific to DADA2.
+To get species without exact matches from these databases, classify with SINTAX instead (`--sintax_ref_taxonomy`).
+
+With `--cut_dada_ref_taxonomy`, the headers are cut at genus before the reference is trimmed to the amplicon.
+If you expect the trimmed reference to be below the limit, you can keep the species with a custom config that raises the limit for `FORMAT_TAXONOMY` only:
+
+```groovy
+process {
+    withName: FORMAT_TAXONOMY {
+        ext.max_taxonomy_strings = 1000000
+    }
+}
+```
+
+`DADA2_TAXONOMY` still counts the headers of the trimmed reference and stops the pipeline if they are above the limit.
+
 #### Multiple DADA2 reference databases
 
 [`--dada_ref_taxonomy`](https://nf-co.re/ampliseq/parameters#dada_ref_taxonomy) accepts a comma-separated list of database keys (e.g. `gtdb,silva`) to run DADA2 classification against several databases at once.

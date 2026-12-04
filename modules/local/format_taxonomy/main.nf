@@ -25,7 +25,7 @@ process FORMAT_TAXONOMY {
 
     species_note=""
     # assignTaxonomy() returns wrong taxa without an error past 65,535 distinct headers (https://github.com/benjjneb/dada2/issues/2222).
-    # They are counted as assignTaxonomy() does, which reads UNITE headers from their fifth field.
+    # Counted as assignTaxonomy() does: in UNITE (fungi/eukaryote) headers, only the fifth |-separated field is the taxonomy.
     n_strings=\$(gunzip -cf *assignTaxonomy.fna* | grep '^>' | sed -E '/FU\\|re[pf]s/s/^>([^|]*\\|){4}([^|]*).*/>\\2/' | sort -u | wc -l)
     if [ \$n_strings -gt ${max_strings} ] && [ ${genus_rank} -gt 0 ]; then
         taxref_reformat_dada2_genus.sh ${genus_rank} *assignTaxonomy.fna*

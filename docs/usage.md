@@ -247,7 +247,7 @@ Parameter guidance is given in [nf-core/ampliseq website parameter documentation
 DADA2's `assignTaxonomy` returns wrong taxa without an error for a reference with more than 65,535 distinct headers ([benjjneb/dada2#2222](https://github.com/benjjneb/dada2/issues/2222)).
 A database with the species in every header has one distinct header per species.
 For a pre-configured database above that limit, the pipeline ends the `assignTaxonomy` headers at genus and records this in `dada2/ref_taxonomy.*.txt`.
-This currently applies to `gtdb` (`gtdb=R11-RS232`, `gtdb=R10-RS226`), `sbdi-gtdb` (`sbdi-gtdb=R11-RS232-1`) and `coidb`.
+This currently applies to `gtdb` (`gtdb=R11-RS232`, `gtdb=R10-RS226`), `sbdi-gtdb` (`sbdi-gtdb=R11-RS232-2`, `sbdi-gtdb=R11-RS232-1`) and `coidb`.
 Species are then assigned only by exact matches with `addSpecies`, in the column `Species_exact`, and there is no `Species` column from `assignTaxonomy`.
 With `--skip_dada_addspecies`, these databases assign no species.
 A database given with `--dada_ref_tax_custom` that has more than 65,535 distinct headers stops the pipeline with an error.

@@ -130,7 +130,7 @@ params {
     orf_start: Integer = 1
     orf_end: Integer?
     stop_codons: String = 'TAA,TAG'
-    dada_ref_taxonomy: String = 'sbdi-gtdb=R11-RS232-1'
+    dada_ref_taxonomy: String = 'sbdi-gtdb=R11-RS232-2'
     dada_ref_tax_custom: Path?
     dada_ref_tax_custom_sp: Path?
     dada_min_boot: Integer = 50

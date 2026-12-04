@@ -242,6 +242,33 @@ Parameter guidance is given in [nf-core/ampliseq website parameter documentation
 > The MIDORI2 databases (`midori2-co1`) are downloaded as zip archives of 0.4 to 0.6 GB that hold the files for all genes, from which the CO1 file is extracted.
 > Using `--ref_taxonomy_storage` avoids downloading them for every run.
 
+#### Species in large DADA2 reference databases
+
+DADA2's `assignTaxonomy` returns wrong taxa without an error for a reference with more than 65,535 distinct headers ([benjjneb/dada2#2222](https://github.com/benjjneb/dada2/issues/2222)).
+A database with the species in every header has one distinct header per species.
+For a pre-configured database above that limit, the pipeline ends the `assignTaxonomy` headers at genus and records this in `dada2/ref_taxonomy.*.txt`.
+This currently applies to `gtdb` (`gtdb=R11-RS232`, `gtdb=R10-RS226`), `sbdi-gtdb` (`sbdi-gtdb=R11-RS232-1`) and `coidb`.
+Species are then assigned only by exact matches with `addSpecies`, in the column `Species_exact`, and there is no `Species` column from `assignTaxonomy`.
+With `--skip_dada_addspecies`, these databases assign no species.
+A database given with `--dada_ref_tax_custom` that has more than 65,535 distinct headers stops the pipeline with an error.
+End its headers at genus and give the species with `--dada_ref_tax_custom_sp`.
+
+The limit is specific to DADA2.
+To get species without exact matches from these databases, classify with SINTAX instead (`--sintax_ref_taxonomy`).
+
+With `--cut_dada_ref_taxonomy`, the headers are cut at genus before the reference is trimmed to the amplicon.
+If you expect the trimmed reference to be below the limit, you can keep the species with a custom config that raises the limit for `FORMAT_TAXONOMY` only:
+
+```groovy
+process {
+    withName: FORMAT_TAXONOMY {
+        ext.max_taxonomy_strings = 1000000
+    }
+}
+```
+
+`DADA2_TAXONOMY` still counts the headers of the trimmed reference and stops the pipeline if they are above the limit.
+
 #### Multiple DADA2 reference databases
 
 [`--dada_ref_taxonomy`](https://nf-co.re/ampliseq/parameters#dada_ref_taxonomy) accepts a comma-separated list of database keys (e.g. `gtdb,silva`) to run DADA2 classification against several databases at once.
@@ -258,6 +285,9 @@ A database that lacks a group can still give high bootstrap values for it, e.g. 
 > Consolidation with `--consolidate_taxonomies most-specific` or `score` is experimental, also across classifiers.
 > The methods have not been benchmarked, and a consolidated taxonomy is not necessarily more accurate than that of a single database.
 > Check the result against the tables of the individual databases and classifiers, which are always published.
+
+Databases whose `assignTaxonomy` headers were cut at genus (see [Species in large DADA2 reference databases](#species-in-large-dada2-reference-databases)) never reach species in `assignTaxonomy`, and species from `addSpecies` (`Species_exact`) are not counted in the comparison.
+`most-specific` therefore favours databases that still assign species with `assignTaxonomy`, e.g. SILVA over GTDB, whatever the order in `--dada_ref_taxonomy`.
 
 **Rank vocabulary across databases**
 

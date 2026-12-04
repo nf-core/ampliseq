@@ -17,13 +17,26 @@ process FORMAT_TAXONOMY {
 
     script:
     def suffix = db_key.replace('=','_').replace('.','_')
+    def max_strings = task.ext.max_taxonomy_strings ?: 65535
+    def taxlevels = (params.dada_ref_databases[db_key]["taxlevels"] ?: "Kingdom,Phylum,Class,Order,Family,Genus,Species").tokenize(",")
+    def genus_rank = taxlevels.indexOf("Genus") + 1
     """
     ${params.dada_ref_databases[db_key]["fmtscript"]} \\
+
+    species_note=""
+    # assignTaxonomy() returns wrong taxa without an error past 65,535 distinct headers (https://github.com/benjjneb/dada2/issues/2222).
+    # Counted as assignTaxonomy() does: in UNITE (fungi/eukaryote) headers, only the fifth |-separated field is the taxonomy.
+    n_strings=\$(gunzip -cf *assignTaxonomy.fna* | grep '^>' | sed -E '/FU\\|re[pf]s/s/^>([^|]*\\|){4}([^|]*).*/>\\2/' | sort -u | wc -l)
+    if [ \$n_strings -gt ${max_strings} ] && [ ${genus_rank} -gt 0 ]; then
+        taxref_reformat_dada2_genus.sh ${genus_rank} *assignTaxonomy.fna*
+        species_note="Species removed from the assignTaxonomy headers: \$n_strings distinct headers, more than the ${max_strings} that DADA2 assignTaxonomy handles correctly.\\n"
+    fi
 
     #Giving out information
     echo -e "--dada_ref_taxonomy: ${db_key}\\n" >ref_taxonomy.${suffix}.txt
     echo -e "Title: ${params.dada_ref_databases[db_key]["title"]}\\n" >>ref_taxonomy.${suffix}.txt
     echo -e "Citation: ${params.dada_ref_databases[db_key]["citation"]}\\n" >>ref_taxonomy.${suffix}.txt
+    echo -ne "\$species_note" >>ref_taxonomy.${suffix}.txt
     echo "All entries: ${params.dada_ref_databases[db_key]}" >>ref_taxonomy.${suffix}.txt
 
     cat <<-END_VERSIONS > versions.yml

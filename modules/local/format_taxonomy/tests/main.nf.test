@@ -1,0 +1,226 @@
+nextflow_process {
+
+    name "Test Process FORMAT_TAXONOMY"
+    script "../main.nf"
+    process "FORMAT_TAXONOMY"
+    tag "modules"
+    tag "modules_local"
+    tag "format_taxonomy"
+
+    test("GTDB below the header limit: assignTaxonomy headers keep the species") {
+
+        when {
+            params {
+                dada_ref_databases = [ gtdbtest: [
+                    title: "gtdbtest", citation: "none", dbversion: "none",
+                    fmtscript: "taxref_reformat_gtdb.sh"
+                ] ]
+            }
+            process {
+                """
+                def dir = File.createTempDir()
+                def plain = new File(dir, "bac120_ssu_reps_r226.fna")
+                plain.text = [
+                    ">RS_GCF_1.1 d__Bacteria;p__Bacteroidota;c__Bacteroidia;o__Flavobacteriales;f__Flavobacteriaceae;g__Flavobacterium;s__Flavobacterium fluviatile [locus_tag=A] [location=1..10] [ssu_len=10] [contig_len=100]",
+                    "ACGTACGTAC",
+                    ">RS_GCF_2.1 d__Bacteria;p__Bacteroidota;c__Bacteroidia;o__Flavobacteriales;f__Flavobacteriaceae;g__Flavobacterium;s__Flavobacterium aquatile [locus_tag=B] [location=1..10] [ssu_len=10] [contig_len=100]",
+                    "TTGGCCAATT",
+                    ""
+                ].join("\\n")
+                def gz = new File(dir, plain.name + ".gz")
+                gz.withOutputStream { out -> new java.util.zip.GZIPOutputStream(out).withCloseable { it << plain.bytes } }
+                input[0] = [ "gtdbtest", file(gz.absolutePath) ]
+                """
+            }
+        }
+
+        then {
+            def at = process.success ? path(process.out.assigntax[0][1]).readLines() : []
+            def info = process.success ? path(process.out.ref_tax_info[0]).text : ""
+            assertAll(
+                { assert process.success },
+                { assert at == [
+                    ">Bacteria;Bacteroidota;Bacteroidia;Flavobacteriales;Flavobacteriaceae;Flavobacterium;Flavobacterium fluviatile",
+                    "ACGTACGTAC",
+                    ">Bacteria;Bacteroidota;Bacteroidia;Flavobacteriales;Flavobacteriaceae;Flavobacterium;Flavobacterium aquatile",
+                    "TTGGCCAATT"
+                ] },
+                { assert !info.contains("Species removed") }
+            )
+        }
+    }
+
+    test("GTDB above the header limit: assignTaxonomy headers end at genus, addSpecies keeps the species") {
+
+        config "./max_taxonomy_strings.config"
+
+        when {
+            params {
+                dada_ref_databases = [ gtdbtest: [
+                    title: "gtdbtest", citation: "none", dbversion: "none",
+                    fmtscript: "taxref_reformat_gtdb.sh"
+                ] ]
+            }
+            process {
+                """
+                def dir = File.createTempDir()
+                def plain = new File(dir, "bac120_ssu_reps_r226.fna")
+                plain.text = [
+                    ">RS_GCF_1.1 d__Bacteria;p__Bacteroidota;c__Bacteroidia;o__Flavobacteriales;f__Flavobacteriaceae;g__Flavobacterium;s__Flavobacterium fluviatile [locus_tag=A] [location=1..10] [ssu_len=10] [contig_len=100]",
+                    "ACGTACGTAC",
+                    ">RS_GCF_2.1 d__Bacteria;p__Bacteroidota;c__Bacteroidia;o__Flavobacteriales;f__Flavobacteriaceae;g__Flavobacterium;s__Flavobacterium aquatile [locus_tag=B] [location=1..10] [ssu_len=10] [contig_len=100]",
+                    "TTGGCCAATT",
+                    ""
+                ].join("\\n")
+                def gz = new File(dir, plain.name + ".gz")
+                gz.withOutputStream { out -> new java.util.zip.GZIPOutputStream(out).withCloseable { it << plain.bytes } }
+                input[0] = [ "gtdbtest", file(gz.absolutePath) ]
+                """
+            }
+        }
+
+        then {
+            def at = process.success ? path(process.out.assigntax[0][1]).readLines() : []
+            def as = process.success ? path(process.out.addspecies[0][1]).readLines() : []
+            def info = process.success ? path(process.out.ref_tax_info[0]).text : ""
+            assertAll(
+                { assert process.success },
+                { assert at == [
+                    ">Bacteria;Bacteroidota;Bacteroidia;Flavobacteriales;Flavobacteriaceae;Flavobacterium;",
+                    "ACGTACGTAC",
+                    ">Bacteria;Bacteroidota;Bacteroidia;Flavobacteriales;Flavobacteriaceae;Flavobacterium;",
+                    "TTGGCCAATT"
+                ] },
+                { assert as[0] == ">RS_GCF_1.1 Flavobacterium fluviatile" },
+                { assert as[2] == ">RS_GCF_2.1 Flavobacterium aquatile" },
+                { assert info.contains("Species removed from the assignTaxonomy headers: 2 distinct headers, more than the 1") }
+            )
+        }
+    }
+
+    test("SBDI-GTDB above the header limit: headers ending in a semicolon end at genus") {
+
+        config "./max_taxonomy_strings.config"
+
+        when {
+            params {
+                dada_ref_databases = [ sbditest: [
+                    title: "sbditest", citation: "none", dbversion: "none",
+                    fmtscript: "taxref_reformat_sbdi-gtdb.sh"
+                ] ]
+            }
+            process {
+                """
+                def dir = File.createTempDir()
+                def contents = [
+                    "1": [
+                        ">Archaea;Archaea;Methanobacteriota;Methanobacteria;Methanobacteriales;Methanobacteriaceae;Methanocatella;Methanocatella smithii;",
+                        "ACGTACGTAC",
+                        ">Reversed:_Archaea;Archaea;Methanobacteriota;Methanobacteria;Methanobacteriales;Methanobacteriaceae;Methanocatella;Methanocatella oralis;",
+                        "TTGGCCAATT"
+                    ],
+                    "2": [
+                        ">GB_GCA_1.1~X1.1 Methanocatella smithii",
+                        "ACGTACGTAC"
+                    ]
+                ]
+                def files = contents.collect { name, lines ->
+                    def gz = new File(dir, name)
+                    gz.withOutputStream { out -> new java.util.zip.GZIPOutputStream(out).withCloseable { it << (lines.join("\\n") + "\\n").bytes } }
+                    file(gz.absolutePath)
+                }
+                input[0] = [ "sbditest", files ]
+                """
+            }
+        }
+
+        then {
+            def at = process.success ? path(process.out.assigntax[0][1]).readLines() : []
+            def as = process.success ? path(process.out.addspecies[0][1]).readLines() : []
+            assertAll(
+                { assert process.success },
+                { assert at == [
+                    ">Archaea;Methanobacteriota;Methanobacteria;Methanobacteriales;Methanobacteriaceae;Methanocatella;",
+                    "ACGTACGTAC",
+                    ">Reversed:_Archaea;Methanobacteriota;Methanobacteria;Methanobacteriales;Methanobacteriaceae;Methanocatella;",
+                    "TTGGCCAATT"
+                ] },
+                { assert as == [ ">GB_GCA_1.1~X1.1 Methanocatella smithii", "ACGTACGTAC" ] }
+            )
+        }
+    }
+
+    test("gzipped output above the header limit: cut after the Genus of taxlevels, shorter headers kept") {
+
+        config "./max_taxonomy_strings.config"
+
+        when {
+            params {
+                dada_ref_databases = [ plain: [
+                    title: "plain", citation: "none", dbversion: "none",
+                    taxlevels: "Domain,Phylum,Genus,Species",
+                    fmtscript: "gzip -c db.fna > assignTaxonomy.fna.gz && cp db.fna addSpecies.fna"
+                ] ]
+            }
+            process {
+                """
+                def f = new File(File.createTempDir(), "db.fna")
+                f.text = [
+                    ">D;P;G;S",
+                    "AAAA",
+                    ">D;P;G;",
+                    "CCCC",
+                    ">D;P",
+                    "GGGG",
+                    ""
+                ].join("\\n")
+                input[0] = [ "plain", file(f.absolutePath) ]
+                """
+            }
+        }
+
+        then {
+            def at = process.success ? path(process.out.assigntax[0][1]).linesGzip : []
+            assertAll(
+                { assert process.success },
+                { assert at == [ ">D;P;G;", "AAAA", ">D;P;G;", "CCCC", ">D;P;", "GGGG" ] }
+            )
+        }
+    }
+
+    test("UNITE above the raw header limit but not the assignTaxonomy one: headers are kept") {
+
+        config "./max_taxonomy_strings.config"
+
+        when {
+            params {
+                dada_ref_databases = [ unitetest: [
+                    title: "unitetest", citation: "none", dbversion: "none",
+                    fmtscript: "cp db.fna assignTaxonomy.fna && cp db.fna addSpecies.fna"
+                ] ]
+            }
+            process {
+                """
+                def f = new File(File.createTempDir(), "db.fna")
+                f.text = [
+                    ">Mortierella_alpina|KX1|SH1.10FU|reps|Fungi;Mortierellomycota;Mortierellomycetes;Mortierellales;Mortierellaceae;Mortierella;Mortierella_alpina",
+                    "AAAA",
+                    ">Mortierella_alpina|KX2|SH1.10FU|refs|Fungi;Mortierellomycota;Mortierellomycetes;Mortierellales;Mortierellaceae;Mortierella;Mortierella_alpina",
+                    "CCCC",
+                    ""
+                ].join("\\n")
+                input[0] = [ "unitetest", file(f.absolutePath) ]
+                """
+            }
+        }
+
+        then {
+            def at = process.success ? path(process.out.assigntax[0][1]).readLines() : []
+            assertAll(
+                { assert process.success },
+                { assert at[0] == ">Mortierella_alpina|KX1|SH1.10FU|reps|Fungi;Mortierellomycota;Mortierellomycetes;Mortierellales;Mortierellaceae;Mortierella;Mortierella_alpina" },
+                { assert at[2] == ">Mortierella_alpina|KX2|SH1.10FU|refs|Fungi;Mortierellomycota;Mortierellomycetes;Mortierellales;Mortierellaceae;Mortierella;Mortierella_alpina" }
+            )
+        }
+    }
+}

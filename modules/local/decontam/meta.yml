@@ -19,6 +19,9 @@ input:
   - metadata_tsv:
       type: file
       description: Sample sheet columns control and quant_reading (TSV)
+  - decontam_mode:
+      type: string
+      description: "Pipeline value of --decontam: none, decontaminate or notcontaminant"
   - iscontaminant_method:
       type: string
       description: "isContaminant method: auto, frequency, prevalence, combined, minimum, either or both"

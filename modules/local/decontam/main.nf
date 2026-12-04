@@ -9,6 +9,7 @@ process DECONTAM {
     input:
     path(abundances_tsv)                   // first column with feature ids, other columns with numbers; first row with header
     path(metadata_tsv)                     // with columns 'control' & 'quant_reading' (e.g. PicoGreen fluroescent intensity) from samplesheet
+    val(decontam_mode)                     // one of "none", "decontaminate", "notcontaminant"
     val(iscontaminant_method)              // one of "auto", "frequency", "prevalence", "combined", "minimum", "either", "both"
     val(iscontaminant_threshold)           // default: 0.1
     val(isnotcontaminant_threshold)        // default: 0.5
@@ -36,25 +37,61 @@ process DECONTAM {
     suppressPackageStartupMessages(library(decontam))
     set.seed($seed) # Initialize random number generator for reproducibility
 
-    # get controls and concentrations
-    metadata <- read.csv("$metadata_tsv", header=TRUE, sep="\\t")
-    metadata <- metadata[order(metadata[,1]),] # make sure samples in metadata and abundances are in same order
-    if("quant_reading" %in% colnames(metadata)) {
-        concentrations <- metadata\$quant_reading
-    } else { concentrations <- list() }
-    if("control" %in% colnames(metadata)) {
-        negative_controls <- metadata\$control == 'control'
-    } else { negative_controls <- list() }
-
-    # get abundance table
-    abundances_tsv <- read.csv("$abundances_tsv", header=TRUE, sep="\\t")
+    # get abundance table first: samples may have been filtered out before this step,
+    # so the abundance table is the authoritative list of samples still present
+    abundances_tsv <- read.csv("$abundances_tsv", header=TRUE, sep="\\t", check.names=FALSE)
     abundances <- abundances_tsv[,-1]
     rownames(abundances) <- abundances_tsv[,1]
-	abundances <- t(abundances)
-	abundances <- abundances[order(rownames(abundances)),] # make sure samples in metadata and abundances are in same order
+    abundances <- t(abundances)
+    abundances <- abundances[order(rownames(abundances)),] # make sure samples in metadata and abundances are in same order
+
+    # get controls and concentrations
+    metadata <- read.csv("$metadata_tsv", header=TRUE, sep="\\t", check.names=FALSE)
+    metadata <- metadata[order(metadata[,1]),] # make sure samples in metadata and abundances are in same order
 
     # make sure that the metadata doesnt contain more samples than the abundance table (samples might have been lost before)
     metadata <- metadata[metadata[,1] %in% rownames(abundances),]
+
+    # determine what input is available
+    if("quant_reading" %in% colnames(metadata)) {
+        concentrations <- metadata\$quant_reading
+    } else { concentrations <- NULL }
+    n_controls <- if("control" %in% colnames(metadata)) sum(metadata\$control == "control", na.rm = TRUE) else 0L
+    has_controls <- n_controls > 0
+    has_concentrations <- !is.null(concentrations) && length(concentrations) > 0
+    negative_controls <- if(has_controls) metadata\$control == "control" else NULL
+
+    # input sanity checks
+    if(!has_controls && !has_concentrations) {
+        stop(paste0(
+            "DECONTAM: no usable decontamination input. ",
+            "The sample sheet must provide negative controls (column `control`) or DNA quantitation ",
+            "values (column `quant_reading`). Either neither column was supplied, or all samples with ",
+            "such values were removed before this step, for example by `--min_read_counts` or because ",
+            "they do not match the abundance table."))
+    }
+    if("notcontaminant" == '$decontam_mode' && !has_controls) {
+        stop(paste0(
+            "DECONTAM: `--decontam notcontaminant` requires negative control samples, but none are available. ",
+            "Mark controls with `control` in the sample sheet, keep them past `--min_read_counts`, ",
+            "or use `--decontam none`."))
+    }
+    if("frequency" == '$method' && !has_concentrations) {
+        stop("DECONTAM: method 'frequency' requires DNA quantitation values (`quant_reading` column), but none are available.")
+    }
+    if("prevalence" == '$method' && !has_controls) {
+        stop("DECONTAM: method 'prevalence' requires negative control samples (`control` column), but none are available.")
+    }
+    if('$method' %in% c("combined", "minimum", "either", "both") && !(has_controls && has_concentrations)) {
+        stop("DECONTAM: method '", '$method', "' requires both negative control samples (`control`) and DNA quantitation values (`quant_reading`), but at least one is missing.")
+    }
+    if("control" %in% colnames(metadata) && !has_controls &&
+        '$method' %in% c("auto", "prevalence", "combined", "minimum", "either", "both")) {
+        stop(paste0(
+            "DECONTAM: the sample sheet has a `control` column, but no control sample is available at this step. ",
+            "Mark controls with `control` in the sample sheet, keep them past `--min_read_counts`, ",
+            "or remove the `control` column."))
+    }
 
     # start dataframe for logging feature numbers
     df <- data.frame(input = nrow(abundances_tsv))
@@ -62,13 +99,13 @@ process DECONTAM {
     # find contaminats: null hypothesis here is that sequences are **not** contaminants.
     # Requires sufficient positive proof an ASV is a contaminant before calling it so.
     # Uses prevalence, frequency, or a combination of both
-    if(length(negative_controls) > 0 && length(concentrations) > 0) {
+    if(has_controls && has_concentrations) {
         contam_table <- isContaminant(as.matrix(abundances), conc=concentrations, neg=negative_controls, threshold=$iscontaminant_threshold, method='$method', $args)
-    } else if(length(concentrations) > 0) {
+    } else if(has_concentrations) {
         contam_table <- isContaminant(as.matrix(abundances), conc=concentrations, threshold=$iscontaminant_threshold, method='$method', $args)
-    } else if(length(negative_controls) > 0) {
+    } else {
         contam_table <- isContaminant(as.matrix(abundances), neg=negative_controls, threshold=$iscontaminant_threshold, method='$method', $args)
-    } else { stop("Neither negative controls nor concentration values were provided.") }
+    }
     contam_table <- cbind(ID = rownames(contam_table), contam_table)
     rownames(contam_table)[1] <- colnames(abundances_tsv)[1]
     write.table(contam_table, file = "decontaminated_details.tsv", sep = "\\t", row.names = FALSE, col.names = TRUE, quote = FALSE, na = '')
@@ -90,7 +127,7 @@ process DECONTAM {
     # Find non-contaminants: null hypothesis here is that sequences **are** contaminants.
     # Requires sufficient positive proof an ASV is not a contaminant before calling it so.
     # Only uses prevalence, i.e. method='prevalence' is fixed
-    if(length(negative_controls) > 0) {
+    if(has_controls) {
         # find non-contaminants
         notcontam_table <- isNotContaminant(as.matrix(abundances), neg=negative_controls, threshold=$isnotcontaminant_threshold, method='prevalence', $args)
         notcontam_table <- cbind(ID = rownames(notcontam_table), notcontam_table)

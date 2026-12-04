@@ -7,14 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Added`
 
-- [#NN](https://github.com/nf-core/ampliseq/pull/NN) - Add the SBDI-GTDB release R11-RS232-2 as `sbdi-gtdb=R11-RS232-2`, which is also what the unversioned `sbdi-gtdb` selects, for `--dada_ref_taxonomy` and `--sintax_ref_taxonomy`, and make it the default of `--dada_ref_taxonomy`. Its phylogenetic placement references use the model that RAxML-NG fitted to each tree (by @erikrikarddaniel)
+- [#1157](https://github.com/nf-core/ampliseq/pull/1157) - Add the SBDI-GTDB release R11-RS232-2 as `sbdi-gtdb=R11-RS232-2`, which is also what the unversioned `sbdi-gtdb` selects, for `--dada_ref_taxonomy` and `--sintax_ref_taxonomy`, and make it the default of `--dada_ref_taxonomy`. Its phylogenetic placement references use the model that RAxML-NG fitted to each tree (by @erikrikarddaniel)
 - [#1142](https://github.com/nf-core/ampliseq/pull/1142) - Added `stub:` sections to all local modules and stub tests for 13 test profiles, so `-stub-run` exercises the pipeline and its process set and output layout are verified without running any analysis (by @d4straub)
 
 ### `Changed`
 
 - [#1141](https://github.com/nf-core/ampliseq/pull/1141) - Change version to 3.2.0dev (by @d4straub)
 - [#1153](https://github.com/nf-core/ampliseq/pull/1153) - `--consolidate_taxonomies most-specific` and `score` are now documented as experimental, since the methods have not been benchmarked (by @erikrikarddaniel)
-- [#NN](https://github.com/nf-core/ampliseq/pull/NN) - `EPANG_PLACE` requests memory according to the size of the reference tree and the rate categories of the model, never less than 50 GB. The full-size test places only archaeal ASVs, since the new bacterial tree needs more memory than it has (by @erikrikarddaniel)
+- [#1157](https://github.com/nf-core/ampliseq/pull/1157) - `EPANG_PLACE` requests memory according to the size of the reference tree and the rate categories of the model, never less than 50 GB. The full-size test places only archaeal ASVs, since the new bacterial tree needs more memory than it has (by @erikrikarddaniel)
 
 ### `Fixed`
 

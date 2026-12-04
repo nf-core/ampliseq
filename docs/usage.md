@@ -484,7 +484,12 @@ This is not run by default since it takes quite a lot of resources.
 If you want to enable this, set `--run_pplace`.
 
 > [!NOTE]
-> Since phylogenetic placement requires a lot of memory when the reference phylogeny is large, we have set the minimum memory for two processes to 60 GiB in order to work with the GTDB bacterial tree. If your tree is smaller, the setting can be lowered for the `EPANG_PLACE` and `GAPPA_ASSIGN` processes, see [resource requests](#resource-requests) below.
+> Phylogenetic placement requires a lot of memory when the reference phylogeny is large.
+> `EPANG_PLACE` requests memory according to the size of the reference tree and the number of rate categories in the model, and never less than 50 GB.
+> The bacterial tree of the default `sbdi-gtdb=R11-RS232-2` makes it request about 175 GB.
+> If your machines have less memory, `--dada_ref_taxonomy sbdi-gtdb=R11-RS232-1` requests about 65 GB.
+> The calculation is calibrated on 16S rRNA gene alignments, so protein or much longer alignments may need more than is requested.
+> Requests can be changed, see [resource requests](#resource-requests) below.
 
 ### Updating the pipeline
 

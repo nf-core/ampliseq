@@ -13,7 +13,7 @@
     },
     "-profile test_savont_independent": {
         "content": [
-            88,
+            70,
             {
                 "BARRNAP": {
                     "barrnap": 0.9

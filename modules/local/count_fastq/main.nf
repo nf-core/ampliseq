@@ -7,7 +7,7 @@ process COUNT_FASTQ {
     output:
     tuple val(meta), val(counts), emit: counts
 
-    // native task: runs on the head node, but unlike countFastq() in an operator it is cached on -resume
+    // native task: runs on the head node, cached on -resume
     exec:
     counts = [reads].flatten().collect { fastq -> fastq.countFastq() }
 }

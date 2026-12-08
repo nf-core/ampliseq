@@ -1,7 +1,7 @@
 {
     "-profile test_iontorrent": {
         "content": [
-            36,
+            45,
             {
                 "BARRNAP": {
                     "barrnap": 0.9

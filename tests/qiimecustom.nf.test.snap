@@ -1,7 +1,7 @@
 {
     "-profile test_qiimecustom": {
         "content": [
-            51,
+            63,
             {
                 "BARRNAP": {
                     "barrnap": 0.9

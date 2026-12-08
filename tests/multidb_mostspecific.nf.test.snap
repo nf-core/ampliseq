@@ -1,7 +1,7 @@
 {
     "-profile test_multidb --consolidate_taxonomies most-specific": {
         "content": [
-            67,
+            79,
             {
                 "BARRNAP": {
                     "barrnap": 0.9

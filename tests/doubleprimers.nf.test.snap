@@ -1,7 +1,7 @@
 {
     "-profile test_doubleprimers": {
         "content": [
-            47,
+            53,
             {
                 "BARRNAP": {
                     "barrnap": 0.9

@@ -1,7 +1,7 @@
 {
     "-profile test_single": {
         "content": [
-            44,
+            56,
             {
                 "BARRNAP": {
                     "barrnap": 0.9

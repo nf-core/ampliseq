@@ -1,7 +1,7 @@
 {
     "-profile test_vsearch_lca": {
         "content": [
-            50,
+            59,
             {
                 "BARRNAP": {
                     "barrnap": 0.9

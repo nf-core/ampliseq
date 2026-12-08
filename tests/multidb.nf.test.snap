@@ -1,7 +1,7 @@
 {
     "-profile test_multidb": {
         "content": [
-            63,
+            75,
             {
                 "BARRNAP": {
                     "barrnap": 0.9

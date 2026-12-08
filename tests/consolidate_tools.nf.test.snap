@@ -1,7 +1,7 @@
 {
     "-profile test_consolidate_tools": {
         "content": [
-            85,
+            94,
             {
                 "BARRNAP": {
                     "barrnap": 0.9

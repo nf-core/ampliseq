@@ -1,7 +1,7 @@
 {
     "-profile test_pplace": {
         "content": [
-            93,
+            105,
             {
                 "BARRNAP": {
                     "barrnap": 0.9

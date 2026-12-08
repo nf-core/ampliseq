@@ -1,7 +1,7 @@
 {
     "-profile test_doubleprimers -stub": {
         "content": [
-            48,
+            54,
             {
                 "BARRNAP": {
                     "barrnap": "stub"
@@ -234,10 +234,10 @@
                 "treesummarizedexperiment/kraken2_TreeSummarizedExperiment.rds"
             ]
         ],
-        "timestamp": "2026-11-09T14:51:11.027408287",
+        "timestamp": "2026-12-08T11:15:09.954452148",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.5"
+            "nextflow": "26.10.0"
         }
     }
 }

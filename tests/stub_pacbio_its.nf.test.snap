@@ -1,7 +1,7 @@
 {
     "-profile test_pacbio_its -stub": {
         "content": [
-            59,
+            68,
             {
                 "ASSIGNSH": {
                     "python": "stub"
@@ -219,10 +219,10 @@
                 "treesummarizedexperiment/sintax_TreeSummarizedExperiment.rds"
             ]
         ],
-        "timestamp": "2026-11-23T15:57:12.288500304",
+        "timestamp": "2026-12-08T11:24:23.930345972",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.5"
+            "nextflow": "26.10.0"
         }
     }
 }

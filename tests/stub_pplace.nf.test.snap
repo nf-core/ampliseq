@@ -1,7 +1,7 @@
 {
     "-profile test_pplace -stub": {
         "content": [
-            54,
+            66,
             {
                 "BARRNAP": {
                     "barrnap": "stub"
@@ -214,10 +214,10 @@
                 "summary_tables/ampliseq.taxonomy.QIIME2.greengenes85.tsv.gz"
             ]
         ],
-        "timestamp": "2026-11-09T14:45:41.234309372",
+        "timestamp": "2026-12-08T11:25:23.404065785",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.5"
+            "nextflow": "26.10.0"
         }
     }
 }

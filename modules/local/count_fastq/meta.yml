@@ -1,0 +1,32 @@
+name: count_fastq
+description: Counts the reads in each FASTQ file of a sample, as a native task cached on resume
+keywords:
+  - count
+  - fastq
+  - reads
+tools:
+  - nextflow:
+      description: Nextflow splitter countFastq()
+      homepage: https://www.nextflow.io/
+      licence:
+        - Apache-2.0
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy Map containing sample information, e.g. [ id:'test' ]
+    - reads:
+        type: file
+        description: Reads (FASTQ), one file or a pair
+output:
+  counts:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information, e.g. [ id:'test' ]
+      - counts:
+          type: list
+          description: Read count of each FASTQ file, in input order
+authors:
+  - "@maxulysse"
+maintainers:
+  - "@maxulysse"

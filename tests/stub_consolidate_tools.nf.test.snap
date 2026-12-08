@@ -1,7 +1,7 @@
 {
     "-profile test_consolidate_tools -stub": {
         "content": [
-            89,
+            98,
             {
                 "BARRNAP": {
                     "barrnap": "stub"
@@ -316,10 +316,10 @@
                 "vsearch_lca/ref_taxonomy_vsearch_lca.txt"
             ]
         ],
-        "timestamp": "2026-11-09T14:49:41.106733286",
+        "timestamp": "2026-12-08T11:12:37.216183413",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.5"
+            "nextflow": "26.10.0"
         }
     }
 }

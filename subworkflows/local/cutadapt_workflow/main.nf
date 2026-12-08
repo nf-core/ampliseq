@@ -8,6 +8,7 @@ include { CUTADAPT as CUTADAPT_DOUBLEPRIMER                 } from '../../../mod
 include { CUTADAPT_SUMMARY as CUTADAPT_SUMMARY_STD          } from '../../../modules/local/cutadapt_summary/main'
 include { CUTADAPT_SUMMARY as CUTADAPT_SUMMARY_DOUBLEPRIMER } from '../../../modules/local/cutadapt_summary/main'
 include { CUTADAPT_SUMMARY_MERGE                            } from '../../../modules/local/cutadapt_summary_merge/main'
+include { COUNT_FASTQ                                       } from '../../../modules/local/count_fastq/main'
 
 workflow CUTADAPT_WORKFLOW {
     take:
@@ -49,13 +50,14 @@ workflow CUTADAPT_WORKFLOW {
 
     //Filter empty files
     ch_trimmed_reads_result = ch_trimmed_reads
-        .branch { it ->
-            failed: it[0].single_end ? it[1].countFastq() < params.min_read_counts : it[1][0].countFastq() < params.min_read_counts || it[1][1].countFastq() < params.min_read_counts
+        .join( COUNT_FASTQ ( ch_trimmed_reads ).counts )
+        .branch { _meta, _reads, counts ->
+            failed: counts.min() < params.min_read_counts
             passed: true
         }
-    ch_trimmed_reads_passed = ch_trimmed_reads_result.passed
+    ch_trimmed_reads_passed = ch_trimmed_reads_result.passed.map { meta, reads, _counts -> [ meta, reads ] }
     ch_trimmed_reads_result.failed
-        .map { meta, _reads -> [ meta.id ] }
+        .map { meta, _reads, _counts -> [ meta.id ] }
         .collect()
         .subscribe { it ->
             def samples = it.join("\n")

@@ -1,7 +1,7 @@
 {
     "-profile test_multiregion -stub": {
         "content": [
-            146,
+            191,
             {
                 "CUTADAPT_BASIC": {
                     "cutadapt": 5.2
@@ -314,10 +314,10 @@
                 "summary_tables/ampliseq.counts.tsv.gz"
             ]
         ],
-        "timestamp": "2026-11-23T15:54:16.86144635",
+        "timestamp": "2026-12-08T11:20:15.703314096",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.5"
+            "nextflow": "26.10.0"
         }
     }
 }

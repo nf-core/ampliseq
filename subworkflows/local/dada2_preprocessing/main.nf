@@ -6,6 +6,7 @@ include { DADA2_QUALITY as DADA2_QUALITY1 } from '../../../modules/local/dada2_q
 include { TRUNCLEN                        } from '../../../modules/local/trunclen/main'
 include { DADA2_FILTNTRIM                 } from '../../../modules/local/dada2_filtntrim/main'
 include { DADA2_QUALITY as DADA2_QUALITY2 } from '../../../modules/local/dada2_quality/main'
+include { COUNT_FASTQ                     } from '../../../modules/local/count_fastq/main'
 
 workflow DADA2_PREPROCESSING {
     take:
@@ -90,13 +91,14 @@ workflow DADA2_PREPROCESSING {
     //Filter empty files
     ch_dada2_filtntrim_results =
         DADA2_FILTNTRIM.out.reads_logs_args
-            .branch { it ->
-                failed: it[0].single_end ? it[1].countFastq() < params.min_read_counts : it[1][0].countFastq() < params.min_read_counts || it[1][1].countFastq() < params.min_read_counts
+            .join( COUNT_FASTQ ( DADA2_FILTNTRIM.out.reads_logs_args.map { meta, reads, _logs, _args -> [ meta, reads ] } ).counts )
+            .branch { _meta, _reads, _logs, _args, counts ->
+                failed: counts.min() < params.min_read_counts
                 passed: true
             }
-    ch_dada2_filtntrim_results_passed = ch_dada2_filtntrim_results.passed
+    ch_dada2_filtntrim_results_passed = ch_dada2_filtntrim_results.passed.map { meta, reads, logs, args, _counts -> [ meta, reads, logs, args ] }
     ch_dada2_filtntrim_results.failed
-        .map { meta, _reads, _logs, _args -> [ meta.id ] }
+        .map { meta, _reads, _logs, _args, _counts -> [ meta.id ] }
         .collect()
         .subscribe { it ->
             def samples = it.join("\n")

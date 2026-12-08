@@ -1,7 +1,7 @@
 {
     "-profile test_qiimecustom -stub": {
         "content": [
-            51,
+            63,
             {
                 "BARRNAP": {
                     "barrnap": "stub"
@@ -204,10 +204,10 @@
                 "treesummarizedexperiment/qiime2_TreeSummarizedExperiment.rds"
             ]
         ],
-        "timestamp": "2026-11-23T16:01:03.609849975",
+        "timestamp": "2026-12-08T11:27:20.532711802",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.5"
+            "nextflow": "26.10.0"
         }
     }
 }

@@ -1,7 +1,7 @@
 {
     "-profile test_savont -stub": {
         "content": [
-            69,
+            93,
             {
                 "BARRNAP": {
                     "barrnap": "stub"
@@ -251,10 +251,10 @@
                 "treesummarizedexperiment/dada2_TreeSummarizedExperiment.rds"
             ]
         ],
-        "timestamp": "2026-11-23T16:03:31.552903757",
+        "timestamp": "2026-12-08T11:28:12.221944165",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.5"
+            "nextflow": "26.10.0"
         }
     }
 }

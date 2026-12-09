@@ -11,6 +11,7 @@ process FORMAT_TAXRESULTS_SINTAX {
     path(fastafile)
     val(outfile)
     val(taxlevels_input)
+    val(sintax_ref_taxonomy)
 
     output:
     path(outfile)      , emit: tsv
@@ -18,7 +19,7 @@ process FORMAT_TAXRESULTS_SINTAX {
 
     script:
     def taxlevels = taxlevels_input ? taxlevels_input : "Kingdom,Phylum,Class,Order,Family,Genus,Species"
-    def sintax_dbversion = params.sintax_ref_tax_custom ? 'user_supplied' : params.sintax_ref_databases[params.sintax_ref_taxonomy]["dbversion"]
+    def sintax_dbversion = params.sintax_ref_tax_custom ? 'user_supplied' : params.sintax_ref_databases[sintax_ref_taxonomy]["dbversion"]
     """
     convert_sintax_output.py -i $taxtable -f $fastafile -o $outfile -t $taxlevels -d \"${sintax_dbversion}\"
 

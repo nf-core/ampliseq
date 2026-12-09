@@ -137,6 +137,7 @@ params {
     dada_assign_taxlevels: String?
     cut_dada_ref_taxonomy: Boolean
     consolidate_taxonomies: String = 'first'
+    consolidation_rules: String?
     dada_addspecies_allowmultiple: Boolean
     dada_taxonomy_rc: Boolean
     dada_assign_chunksize: Integer?

@@ -1,0 +1,44 @@
+nextflow_pipeline {
+
+    name "Test pipeline (stub)"
+    script "../main.nf"
+    tag "stub"
+    profile "test"
+
+    test("-profile test --consolidate_taxonomies driver --consolidation_rules ssu_rrna -stub") {
+
+        when {
+            // Absolute path: Nextflow runs in the test's own directory, not the pipeline root.
+            options "-stub -c ${projectDir}/conf/test_stub_limits.config"
+            params {
+                outdir = "$outputDir"
+                ref_taxonomy_storage = "$outputDir/ref-storage"
+                consolidate_taxonomies = "driver"
+                consolidation_rules = "ssu_rrna"
+            }
+        }
+
+        then {
+            // stable_path: All files + folders in ${params.outdir}/ with a stable path and file name
+            def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
+
+            assert workflow.success
+            assertAll(
+                { assert snapshot(
+                    // Number of tasks that completed successfully
+                    workflow.trace.succeeded().size(),
+                    // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
+                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_ampliseq_software_mqc_versions.yml"),
+                    // All stable path name, with a relative path
+                    stable_path
+                ).match() },
+                // the preset decides the databases: SILVA as driver, PR2 and SBDI-GTDB as targets, and no default database
+                { assert path("$outputDir/dada2/ASV_tax.silva_138_2.tsv").exists() },
+                { assert path("$outputDir/dada2/ASV_tax.pr2_5_1_0.tsv").exists() },
+                { assert path("$outputDir/dada2/ASV_tax.sbdi-gtdb_R11-RS232-2.tsv").exists() },
+                { assert path("$outputDir/consolidated_taxonomy/ASV_tax.consolidated_across_classifiers.driver.rule_counts.tsv").exists() },
+                { assert !stable_path.any { it.startsWith("sintax") || it.startsWith("vsearch_lca") } }
+            )
+        }
+    }
+}

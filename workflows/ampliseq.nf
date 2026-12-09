@@ -112,6 +112,10 @@ include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pi
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_ampliseq_pipeline'
 include { makeComplement         } from '../subworkflows/local/utils_nfcore_ampliseq_pipeline'
+include { parseConsolidationRules } from '../subworkflows/local/utils_nfcore_ampliseq_pipeline'
+include { consolidationRulesFile  } from '../subworkflows/local/utils_nfcore_ampliseq_pipeline'
+include { consolidationSources    } from '../subworkflows/local/utils_nfcore_ampliseq_pipeline'
+include { consolidationTaxlevels  } from '../subworkflows/local/utils_nfcore_ampliseq_pipeline'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -163,6 +167,14 @@ workflow AMPLISEQ {
     dada_ref_taxonomy        = params.dada_ref_taxonomy
     sintax_ref_taxonomy      = params.sintax_ref_taxonomy
     vsearch_lca_ref_taxonomy = params.vsearch_lca_ref_taxonomy
+
+    val_consolidation_rules   = params.consolidate_taxonomies == 'driver' ? parseConsolidationRules(params.consolidation_rules) : []
+    val_consolidation_sources = val_consolidation_rules ? consolidationSources(val_consolidation_rules) : []
+    if (val_consolidation_rules) {
+        dada_ref_taxonomy        = val_consolidation_sources.findAll { source -> source.classifier == 'DADA2' }*.database.join(',')
+        sintax_ref_taxonomy      = val_consolidation_sources.find { source -> source.classifier == 'SINTAX' }?.database
+        vsearch_lca_ref_taxonomy = val_consolidation_sources.find { source -> source.classifier == 'VSEARCH-LCA' }?.database
+    }
     if ( !single_end && !params.illumina_pe_readthrough && (params.trunclenf == null || params.trunclenr == null) && !params.input_fasta ) {
         find_truncation_values = true
         log.warn "No DADA2 read truncation cutoffs were specified (`--trunclenf` & `--trunclenr`), therefore reads will be truncated where median quality drops below ${params.trunc_qmin} (defined by `--trunc_qmin`) but at least a fraction of ${params.trunc_rmin} (defined by `--trunc_rmin`) of the reads will be retained.\nThe chosen cutoffs do not account for required overlap for merging, therefore DADA2 might have poor merging efficiency or even fail.\nThe cutoffs are chosen before any quality score-based read truncation (using `--truncq`) is performed.\n"
@@ -478,8 +490,10 @@ workflow AMPLISEQ {
     val_dada_on = !params.skip_taxonomy && !params.skip_dada_taxonomy && val_dada_ref_taxonomy_list.size() > 0
     val_sintax_on = val_sintax_ref_taxonomy != "none"
     val_vsearch_lca_on = val_vsearch_lca_ref_taxonomy != "none"
-    val_consolidate_tools = params.consolidate_taxonomies == 'most-specific' && [ val_dada_on, val_sintax_on, val_vsearch_lca_on ].count { on -> on } > 1
-    val_consolidate_taxlevels = val_dada_on ? val_dada_taxlevels : ( val_sintax_on ? val_sintax_taxlevels : val_vsearch_lca_taxlevels )
+    val_consolidate_driver = val_consolidation_rules.size() > 0
+    val_consolidate_tools = val_consolidate_driver || ( params.consolidate_taxonomies == 'most-specific' && [ val_dada_on, val_sintax_on, val_vsearch_lca_on ].count { on -> on } > 1 )
+    val_consolidate_taxlevels = val_consolidate_driver ? consolidationTaxlevels(val_consolidation_sources[0]) :
+        ( val_dada_on ? val_dada_taxlevels : ( val_sintax_on ? val_sintax_taxlevels : val_vsearch_lca_taxlevels ) )
     ch_tax_to_consolidate = channel.empty()
 
     //
@@ -887,14 +901,15 @@ workflow AMPLISEQ {
             ch_dada2_taxonomy_wf.tax.map { db_key, f -> [ classifier: "DADA2", database: db_key.replace('=','_').replace('.','_'), db_order: val_dada_ref_taxonomy_list.indexOf(db_key), file: f ] }
         )
         // single taxonomy for every other downstream consumer
-        if (params.consolidate_taxonomies != 'first' && val_dada_ref_taxonomy_list.size() > 1) {
+        if (params.consolidate_taxonomies in ['most-specific', 'score'] && val_dada_ref_taxonomy_list.size() > 1) {
             CONSOLIDATE_TAXONOMY (
                 ch_dada2_taxonomy_wf.tax.map { db_key, f -> [ db_order: val_dada_ref_taxonomy_list.indexOf(db_key), file: f ] }.toList()
                     .map { tables -> tables.sort(false) { table -> table.db_order }.collect { table -> table.file } },
                 params.consolidate_taxonomies,
                 val_dada_ref_taxonomy_list.collect { db_key -> "DADA2:" + db_key.replace('=','_').replace('.','_') }.join(','),
                 val_dada_taxlevels,
-                "ASV_tax.consolidated.${params.consolidate_taxonomies}.tsv"
+                "ASV_tax.consolidated.${params.consolidate_taxonomies}.tsv",
+                []
             )
             ch_dada2_tax = CONSOLIDATE_TAXONOMY.out.tsv
             ch_tax_tsv = ch_tax_tsv.mix( ch_dada2_tax.map { f -> [ [database: "consolidated_${params.consolidate_taxonomies}", classifier:"DADA2"], f ] } )
@@ -976,8 +991,16 @@ workflow AMPLISEQ {
             params.consolidate_taxonomies,
             ch_tax_to_consolidate_sorted.map { tables -> tables.collect { table -> "${table.classifier}:${table.database}" }.join(',') },
             val_consolidate_taxlevels,
-            "ASV_tax.consolidated_across_classifiers.${params.consolidate_taxonomies}.tsv"
+            "ASV_tax.consolidated_across_classifiers.${params.consolidate_taxonomies}.tsv",
+            val_consolidate_driver ? consolidationRulesFile(params.consolidation_rules) : []
         )
+        CONSOLIDATE_TAXONOMY_TOOLS.out.rule_counts.subscribe { counts ->
+            def rows = counts.readLines().collect { line -> line.split('\t', -1) as List }
+            def unused = rows.drop(1).findAll { row -> row[0] != 'no rule' && row[rows[0].indexOf('asvs')] == '0' }
+            if (unused) {
+                log.warn "Consolidation rule(s) that no ASV matched: " + unused.collect { row -> "${row[0]} (${row[1]}, ${row[2] ?: 'any rank'} ${row[3]} -> ${row[4]})" }.join('; ')
+            }
+        }
         ch_consolidated_tax = CONSOLIDATE_TAXONOMY_TOOLS.out.tsv
         ch_tax_tsv = ch_tax_tsv.mix( ch_consolidated_tax.map { f -> [ [database: params.consolidate_taxonomies, classifier:"CONSOLIDATED-ACROSS-CLASSIFIERS"], f ] } )
         ch_tax_for_robject = ch_tax_for_robject.mix( ch_consolidated_tax.map { f -> [ "consolidated_across_classifiers", file(f) ] } )

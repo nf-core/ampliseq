@@ -13,9 +13,11 @@ process CONSOLIDATE_TAXONOMY {
     val(sources)
     val(taxlevels_input)
     val(outfile)
+    path(rules)
 
     output:
     path(outfile)        , emit: tsv
+    path "*.rule_counts.tsv", emit: rule_counts, optional: true
     path "versions.yml"  , emit: versions_consolidate_taxonomy, topic: versions
 
     script:
@@ -101,7 +103,7 @@ process CONSOLIDATE_TAXONOMY {
 
     rank_cols <- intersect(target_ranks, colnames(combined))
 
-    if (!(method %in% c("most-specific", "score"))) {
+    if (!(method %in% c("most-specific", "score", "driver"))) {
         stop(paste0("Unknown consolidation method: ", method))
     }
 
@@ -151,7 +153,47 @@ process CONSOLIDATE_TAXONOMY {
     }
 
     rows_by_asv <- split(seq_len(nrow(combined)), combined\$ASV_ID)
-    if (method == "score") {
+    rule_counts <- NULL
+    if (method == "driver") {
+        # a bare name is DADA2, as in the source labels; "=" and "." are replaced there too
+        as_source <- function(x) gsub("[=.]", "_", ifelse(grepl(":", x, fixed = TRUE), x, paste0("DADA2:", x)))
+        source_key <- paste0(source_classifier, ":", source_database)
+        rules <- read.csv("$rules", fileEncoding = "UTF-8-BOM", colClasses = "character", na.strings = "", strip.white = TRUE, check.names = FALSE)
+        driver_index <- match(unique(as_source(rules\$driver)), source_key)
+        target_index <- match(as_source(rules\$target), source_key)
+        stopifnot(length(driver_index) == 1, !is.na(driver_index), !anyNA(target_index))
+        # a rank named Domain in the table is Kingdom in the output ranks, and the other way round
+        rule_rank <- ifelse(is.na(rules\$rank) | rules\$rank %in% rank_cols, rules\$rank, rank_synonyms[rules\$rank])
+        if (any(!is.na(rules\$rank) & !(rule_rank %in% rank_cols))) {
+            stop(paste0("Rank(s) ", paste(unique(rules\$rank[!is.na(rules\$rank) & !(rule_rank %in% rank_cols)]), collapse = ","), " of the rules are not among the taxonomic levels used for consolidation (", paste(rank_cols, collapse = ","), ")"))
+        }
+        # first matching rule wins; an empty rank and taxon matches every ASV
+        pick_by_rule <- function(rows) {
+            driver_row <- rows[tiebreak[rows] == driver_index]
+            if (length(driver_row) != 1) return(c(rows[which.min(tiebreak[rows])], NA, 0))
+            for (k in seq_len(nrow(rules))) {
+                if (!is.na(rule_rank[k]) && !isTRUE(combined[[rule_rank[k]]][driver_row] == rules\$taxon[k])) next
+                if (target_index[k] == driver_index) return(c(driver_row, k, 1))
+                target_row <- rows[tiebreak[rows] == target_index[k]]
+                # an ASV the target leaves unclassified keeps the driver's classification
+                if (length(target_row) == 1 && any(assigned[target_row, ])) return(c(target_row, k, 1))
+                return(c(driver_row, k, 0))
+            }
+            c(driver_row, NA, 0)
+        }
+        picks <- vapply(rows_by_asv, pick_by_rule, numeric(3))
+        winner_rows <- picks[1, ]
+        matched_rule <- picks[2, ]
+        used_target <- picks[3, ] == 1
+        rule_counts <- data.frame(
+            rule = c(seq_len(nrow(rules)), NA),
+            driver = c(rules\$driver, NA), rank = c(rules\$rank, NA), taxon = c(rules\$taxon, NA), target = c(rules\$target, NA),
+            asvs = c(vapply(seq_len(nrow(rules)), function(k) sum(matched_rule == k, na.rm = TRUE), numeric(1)), sum(is.na(matched_rule))),
+            asvs_from_target = c(vapply(seq_len(nrow(rules)), function(k) sum(matched_rule == k & used_target, na.rm = TRUE), numeric(1)), NA),
+            stringsAsFactors = FALSE
+        )
+        rule_counts\$rule[nrow(rule_counts)] <- "no rule"
+    } else if (method == "score") {
         winner_rows <- vapply(rows_by_asv, pick_by_score, integer(1))
     } else {
         # most slots filled first, tie broken by earliest source (priority order)
@@ -170,13 +212,20 @@ process CONSOLIDATE_TAXONOMY {
     winners <- winners[ , c("ASV_ID", rank_cols, extras, intersect(tail_cols, colnames(winners))) ]
 
     write.table(winners, file = "$outfile", sep = "\\t", row.names = FALSE, col.names = TRUE, quote = FALSE, na = '')
+    if (!is.null(rule_counts)) {
+        write.table(rule_counts, file = sub("[.]tsv\$", ".rule_counts.tsv", "$outfile"), sep = "\\t", row.names = FALSE, col.names = TRUE, quote = FALSE, na = '')
+    }
 
     writeLines(c("\\"${task.process}\\":", paste0("    R: ", paste0(R.Version()[c("major","minor")], collapse = "."))), "versions.yml")
     """
 
     stub:
+    def rule_counts = outfile.replaceFirst(/\.tsv$/, '.rule_counts.tsv')
     """
     echo -e "ASV_ID\tKingdom\tPhylum\tClass\tOrder\tFamily\tGenus" > ${outfile}
+    if [ "${method}" = "driver" ]; then
+        echo -e "rule\tdriver\trank\ttaxon\ttarget\tasvs\tasvs_from_target" > ${rule_counts}
+    fi
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

@@ -148,6 +148,7 @@ workflow PIPELINE_INITIALISATION {
     // Custom validation for pipeline parameters
     //
     validateInputParameters()
+    validateConsolidationRules()
     // Check that keys for reference databases are valid
     if ( params.dada_ref_taxonomy && !params.skip_taxonomy && !params.skip_dada_taxonomy ) {
         dadareftaxonomyExistsError()
@@ -303,7 +304,7 @@ def validateInputParameters() {
         log.warn "`--dada_ref_taxonomy` was also given, but `--dada_ref_tax_custom` takes priority -- `--dada_ref_taxonomy` (including every database listed in it, if a comma-separated list) will be ignored entirely."
     }
 
-    if (params.consolidate_taxonomies != 'first') {
+    if (params.consolidate_taxonomies in ['most-specific', 'score']) {
         // --dada_ref_tax_custom always yields a single "user" database
         def n_dada_dbs = (params.skip_taxonomy || params.skip_dada_taxonomy) ? 0 :
                 params.dada_ref_tax_custom ? 1 :
@@ -374,7 +375,10 @@ def validateInputParameters() {
 
     if (params.addsh && params.dada_ref_taxonomy) {
         // addsh runs once per listed database, so every one of them needs SH lookup files, not just the first
-        def missingSh = params.dada_ref_taxonomy.tokenize(',')*.trim().findAll { db -> !params.dada_ref_databases[db]["shfile"] }
+        def dadaDatabases = params.consolidate_taxonomies == 'driver' && params.consolidation_rules ?
+            consolidationSources(parseConsolidationRules(params.consolidation_rules)).findAll { source -> source.classifier == 'DADA2' }*.database :
+            params.dada_ref_taxonomy.tokenize(',')*.trim()
+        def missingSh = dadaDatabases.findAll { db -> params.dada_ref_databases.containsKey(db) && !params.dada_ref_databases[db]["shfile"] }
         if ( missingSh ) {
             def validDBs = ""
             params.dada_ref_databases.keySet().each { db ->
@@ -509,6 +513,139 @@ def makeComplement(seq) {
 //
 // Exit pipeline if incorrect --dada_ref_taxonomy key provided
 //
+//
+// Rules table of --consolidate_taxonomies driver: the name of a preset in assets/consolidation_rules/, or a path
+//
+def consolidationRulesFile(String rules) {
+    def preset = file("${workflow.projectDir}/assets/consolidation_rules/${rules}.csv")
+    return preset.exists() ? preset : file(rules, checkIfExists: true)
+}
+
+def consolidationRulesFields(String line) {
+    return line.split(',', -1).collect { field -> field.trim().replaceAll(/^"|"$/, '').trim() }
+}
+
+//
+// Rows [driver, rank, taxon, target] of the rules table, in file order
+//
+def parseConsolidationRules(String rules) {
+    // a BOM or quotes around fields come from spreadsheet exports
+    def lines = consolidationRulesFile(rules).readLines().collect { line -> line.replace('\uFEFF', '') }.findAll { line -> line.trim() }
+    if (!lines || consolidationRulesFields(lines[0]) != ['driver', 'rank', 'taxon', 'target']) {
+        error("Invalid rules table `--consolidation_rules ${rules}`: the first line must be the header `driver,rank,taxon,target`.")
+    }
+    return lines.drop(1).withIndex().collect { line, i ->
+        def fields = consolidationRulesFields(line)
+        if (fields.size() != 4) {
+            error("Invalid rules table `--consolidation_rules ${rules}`: row ${i + 1} has ${fields.size()} columns, expected 4 (`driver,rank,taxon,target`).")
+        }
+        [driver: fields[0], rank: fields[1], taxon: fields[2], target: fields[3]]
+    }
+}
+
+//
+// A bare name is a DADA2 database, otherwise CLASSIFIER:database
+//
+def consolidationSource(String name) {
+    def parts = name.contains(':') ? name.split(':', 2) as List : ['DADA2', name]
+    return [classifier: parts[0], database: parts[1]]
+}
+
+//
+// Every classifier and database of the table, the driver first
+//
+def consolidationSources(List rules) {
+    return ([rules[0].driver] + rules*.target).collect { name -> consolidationSource(name) }.unique()
+}
+
+//
+// Taxonomic levels of a classifier and database, as its taxonomy table has them
+//
+def consolidationTaxlevels(Map source) {
+    def databases = [DADA2: params.dada_ref_databases, SINTAX: params.sintax_ref_databases, 'VSEARCH-LCA': params.vsearch_lca_ref_databases][source.classifier]
+    def own = source.classifier == 'DADA2' && params.dada_assign_taxlevels ? params.dada_assign_taxlevels : databases[source.database]["taxlevels"]
+    return own ?: "Kingdom,Phylum,Class,Order,Family,Genus,Species"
+}
+
+def consolidationRulesError(String message) {
+    error("Invalid rules table `--consolidation_rules ${params.consolidation_rules}`: ${message}")
+}
+
+//
+// Check --consolidation_rules and its combination with other parameters
+//
+def validateConsolidationRules() {
+    if (params.consolidate_taxonomies != 'driver') {
+        if (params.consolidation_rules) {
+            log.warn "`--consolidation_rules` was given, but it is only used with `--consolidate_taxonomies driver` -- ignored."
+        }
+        return
+    }
+    if (!params.consolidation_rules) {
+        error("Missing parameter: `--consolidate_taxonomies driver` requires `--consolidation_rules`, the name of a preset in `assets/consolidation_rules/` or the path to a rules table.")
+    }
+    def rules = parseConsolidationRules(params.consolidation_rules)
+    if (!rules) {
+        consolidationRulesError("it has no rows.")
+    }
+    if (rules.collect { rule -> consolidationSource(rule.driver) }.unique().size() > 1) {
+        consolidationRulesError("it names more than one driver (${rules*.driver.unique().join(', ')}). Only one driver per table is supported.")
+    }
+    rules.eachWithIndex { rule, i ->
+        if (!rule.driver || !rule.target) {
+            consolidationRulesError("row ${i + 1} has an empty driver or target.")
+        }
+        if (!rule.rank != !rule.taxon) {
+            consolidationRulesError("row ${i + 1} needs both rank and taxon, or neither to match every ASV.")
+        }
+    }
+
+    def sources = consolidationSources(rules)
+    def databases = [DADA2: params.dada_ref_databases, SINTAX: params.sintax_ref_databases, 'VSEARCH-LCA': params.vsearch_lca_ref_databases]
+    sources.each { source ->
+        if (!databases.containsKey(source.classifier)) {
+            consolidationRulesError("`${source.classifier}:${source.database}` has an unsupported classifier. Use a bare database name for DADA2, `SINTAX:<database>` or `VSEARCH-LCA:<database>`.")
+        }
+        if (!databases[source.classifier].containsKey(source.database)) {
+            consolidationRulesError("${source.classifier} reference database '${source.database}' not found in any config file provided to the pipeline.")
+        }
+    }
+    ['SINTAX', 'VSEARCH-LCA'].each { classifier ->
+        def used = sources.findAll { source -> source.classifier == classifier }*.database
+        if (used.size() > 1) {
+            consolidationRulesError("it uses more than one ${classifier} database (${used.join(', ')}). Only one is supported.")
+        }
+    }
+    if (!sources.any { source -> source.classifier == 'DADA2' }) {
+        consolidationRulesError("it uses no DADA2 database. At least one is required.")
+    }
+
+    def levels = consolidationTaxlevels(sources[0]).tokenize(',')*.trim()
+    rules.findAll { rule -> rule.rank && !(rule.rank in levels) }.each { rule ->
+        consolidationRulesError("rank '${rule.rank}' is not among the taxonomic levels of the driver ${rules[0].driver} (${levels.join(', ')}).")
+    }
+
+    if (params.skip_taxonomy || params.skip_dada_taxonomy) {
+        error("Incompatible parameters: `--consolidate_taxonomies driver` needs DADA2 taxonomy, but `--skip_taxonomy` or `--skip_dada_taxonomy` is used.")
+    }
+    if (params.dada_ref_tax_custom || params.sintax_ref_tax_custom || params.vsearch_lca_ref_tax_custom) {
+        error("Incompatible parameters: `--consolidate_taxonomies driver` does not work with `--dada_ref_tax_custom`, `--sintax_ref_tax_custom` or `--vsearch_lca_ref_tax_custom`, the databases are chosen by the rules table.")
+    }
+
+    // --dada_ref_taxonomy has a default, so only a value on the command line counts as given
+    def tableDada = sources.findAll { source -> source.classifier == 'DADA2' }*.database as Set
+    def givenDada = params.dada_ref_taxonomy && workflow.commandLine.contains('--dada_ref_taxonomy') ? params.dada_ref_taxonomy.tokenize(',')*.trim() as Set : tableDada
+    if (givenDada != tableDada) {
+        error("Incompatible parameters: `--dada_ref_taxonomy ${params.dada_ref_taxonomy}` contradicts the DADA2 databases of the rules table (${tableDada.join(', ')}). With `--consolidate_taxonomies driver` the table decides the databases: leave `--dada_ref_taxonomy` out.")
+    }
+    [['SINTAX', 'sintax_ref_taxonomy'], ['VSEARCH-LCA', 'vsearch_lca_ref_taxonomy']].each { classifier, param ->
+        def tableDb = sources.find { source -> source.classifier == classifier }?.database
+        if (params[param] && params[param] != tableDb) {
+            error("Incompatible parameters: `--${param} ${params[param]}` contradicts the rules table, which uses ${tableDb ? "${classifier}:${tableDb}" : "no ${classifier} database"}. With `--consolidate_taxonomies driver` the table decides the databases: leave `--${param}` out.")
+        }
+    }
+}
+
 def dadareftaxonomyExistsError() {
     if (params.dada_ref_databases && params.dada_ref_taxonomy) {
         // --dada_ref_taxonomy accepts a comma-separated list of databases; every listed one must exist

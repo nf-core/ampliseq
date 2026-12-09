@@ -504,6 +504,9 @@ This table feeds the QIIME2 analysis and the R objects, unless multi-region anal
 Each classifier's own tables are published as before.
 DADA2 still publishes its own table consolidated across its databases, see [DADA2](#dada2).
 
+With `--consolidate_taxonomies driver`, the table is the one of the rules table of `--consolidation_rules` (see the [usage documentation](usage.md#consolidation-with-a-rules-table)), and it is named `ASV_tax.consolidated_across_classifiers.driver.tsv` etc.
+DADA2 does not publish a table consolidated across its databases then, and the `confidence` column is empty only when more than one classifier took part.
+
 The names tell the two consolidated tables apart:
 
 |                          | DADA2 databases only                                     | Across classifiers                                                                |
@@ -518,6 +521,7 @@ The names tell the two consolidated tables apart:
 
 - `consolidated_taxonomy/`
   - `ASV_tax.consolidated_across_classifiers.most-specific.tsv`: Taxonomic classification for each ASV, with the `classifier` and `database` columns recording which classifier and database won the ASV.
+  - `ASV_tax.consolidated_across_classifiers.driver.rule_counts.tsv`: Only with `--consolidate_taxonomies driver`, next to `ASV_tax.consolidated_across_classifiers.driver.tsv`. One row per rule with the number of ASVs it matched and how many of them took the classification of the target, and a last row for ASVs that no rule matched.
 
 </details>
 

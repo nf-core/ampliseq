@@ -1,0 +1,67 @@
+nextflow_pipeline {
+
+    name "Test pipeline"
+    script "../main.nf"
+    tag "pipeline"
+    profile "test_consolidate_driver"
+
+    test("-profile test_consolidate_driver") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                consolidation_rules = {
+                    def rules = File.createTempFile("rules", ".csv")
+                    rules.text = [
+                        "driver,rank,taxon,target",
+                        "unite-fungi=8.3,Phylum,Ascomycota,unite-fungi=8.2",
+                        "unite-fungi=8.3,Phylum,Basidiomycota,SINTAX:unite-fungi=8.2",
+                        "unite-fungi=8.3,Phylum,Chytridiomycota,unite-fungi=8.2",
+                        "unite-fungi=8.3,,,VSEARCH-LCA:unite-fungi=8.2",
+                        ""
+                    ].join("\n")
+                    rules.absolutePath
+                }()
+            }
+        }
+
+        then {
+            // stable_path: All files + folders in ${params.outdir}/ with a stable path and file name
+            def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
+
+            assert workflow.success
+            def table = { name -> path("$outputDir/consolidated_taxonomy/${name}").readLines().collect { it.split("\t", -1) as List } }
+            def consolidated = table("ASV_tax.consolidated_across_classifiers.driver.tsv")
+            def counts = table("ASV_tax.consolidated_across_classifiers.driver.rule_counts.tsv")
+            def source = consolidated.drop(1).collect { it[consolidated[0].indexOf("classifier")] + ":" + it[consolidated[0].indexOf("database")] }
+            def ruleRow = { rule -> counts.find { it[0] == rule } }
+            def asvs = { rule -> ruleRow(rule)[counts[0].indexOf("asvs")] as Integer }
+            def fromTarget = { rule -> ruleRow(rule)[counts[0].indexOf("asvs_from_target")] as Integer }
+            assertAll(
+                { assert snapshot(
+                    // Number of tasks that completed successfully
+                    workflow.trace.succeeded().size(),
+                    // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
+                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_ampliseq_software_mqc_versions.yml"),
+                    // All stable path name, with a relative path
+                    stable_path
+                ).match() },
+                // every ASV is matched by exactly one rule, or by none
+                { assert counts.drop(1).collect { it[counts[0].indexOf("asvs")] as Integer }.sum() == consolidated.size() - 1 },
+                // each rule's ASVs come from its target: DADA2 database, SINTAX and VSEARCH-LCA
+                { assert source.count("DADA2:unite-fungi_8_2") == fromTarget("1") },
+                { assert source.count("SINTAX:unite-fungi_8_2") == fromTarget("2") },
+                { assert source.count("VSEARCH-LCA:unite-fungi_8_2") == fromTarget("4") },
+                // the driver's own table only appears for ASVs that a target left unclassified
+                { assert source.count("DADA2:unite-fungi_8_3") == (1..4).sum { asvs("${it}") - fromTarget("${it}") } },
+                { assert asvs("1") > 0 && asvs("2") > 0 },
+                // a rule that no ASV matches is counted as zero, and reported
+                { assert asvs("3") == 0 },
+                { assert path("$metaDir/nextflow.log").text.contains("Consolidation rule(s) that no ASV matched: 3 (unite-fungi=8.3, Phylum Chytridiomycota -> unite-fungi=8.2)") },
+                { assert path("$outputDir/dada2/ASV_tax.unite-fungi_8_3.tsv").exists() && path("$outputDir/dada2/ASV_tax.unite-fungi_8_2.tsv").exists() },
+                // the table replaces the consolidation across the DADA2 databases
+                { assert !path("$outputDir/dada2/ASV_tax.consolidated.driver.tsv").exists() }
+            )
+        }
+    }
+}

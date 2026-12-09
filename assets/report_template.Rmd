@@ -1437,7 +1437,9 @@ asv_tax <- read.table(params$consolidated_taxonomy, header = TRUE, sep = "\t", c
 winners <- paste(asv_tax$classifier, asv_tax$database, sep = ": ")[!is.na(asv_tax$classifier) & asv_tax$classifier != ""]
 winner_counts <- table(winners)
 winner_counts_str <- paste0("`", names(winner_counts), "` (", winner_counts, " ASVs)", collapse = ", ")
-cat("The taxonomy of each ASV was taken from the classifier and database that resolved the most taxonomic levels: ",
+by_rules <- grepl("[.]driver[.]tsv$", params$consolidated_taxonomy)
+cat("The taxonomy of each ASV was taken from the classifier and database ",
+    if (by_rules) "that the consolidation rules assigned it to: " else "that resolved the most taxonomic levels: ",
     winner_counts_str, ". ", sum(is.na(asv_tax$classifier) | asv_tax$classifier == ""), " ASVs were not classified by any of them.\n\n", sep = "")
 
 # Calculate the classified numbers/percent of asv

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - [#1142](https://github.com/nf-core/ampliseq/pull/1142) - Added `stub:` sections to all local modules and stub tests for 13 test profiles, so `-stub-run` exercises the pipeline and its process set and output layout are verified without running any analysis (by @d4straub)
 - [#1157](https://github.com/nf-core/ampliseq/pull/1157) - Add the SBDI-GTDB release R11-RS232-2 as `sbdi-gtdb=R11-RS232-2`, which is also what the unversioned `sbdi-gtdb` selects, for `--dada_ref_taxonomy` and `--sintax_ref_taxonomy`, and make it the default of `--dada_ref_taxonomy`. Its phylogenetic placement references use the model that RAxML-NG fitted to each tree (by @erikrikarddaniel)
+- [#1160](https://github.com/nf-core/ampliseq/pull/1160) - Add `--consolidate_taxonomies driver` with `--consolidation_rules`, a rules table (a preset name or a CSV with the columns `driver,rank,taxon,target`) that hands ASVs to other databases or classifiers depending on the driver's own classification, and the preset `ssu_rrna`. The table also decides which DADA2, SINTAX and VSEARCH-LCA databases run, and the number of ASVs per rule is published as `consolidated_taxonomy/*.rule_counts.tsv`. Experimental (by @erikrikarddaniel)
 
 ### `Changed`
 

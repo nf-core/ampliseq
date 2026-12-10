@@ -123,6 +123,9 @@
                 "SAVONT_EXPORT": {
                     "savont": "0.8.0"
                 },
+                "SEQTK_SIZE_INPUT": {
+                    "seqtk": "1.4-r122"
+                },
                 "SUMMARY_TABLE_TAXONOMY": {
                     "R": "stub"
                 },

@@ -119,6 +119,11 @@
                         "git_sha": "4aceeffaed1eaa12c0e198b166f898e91e4e781d",
                         "installed_by": ["modules"]
                     },
+                    "seqtk/size": {
+                        "branch": "master",
+                        "git_sha": "650344f7fa739f0ae1988525d52e20cac2afa025",
+                        "installed_by": ["modules"]
+                    },
                     "seqtk/subseq": {
                         "branch": "master",
                         "git_sha": "183591f15495ea2e473df6e0794eb33df6567d72",

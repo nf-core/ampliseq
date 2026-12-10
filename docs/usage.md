@@ -328,7 +328,7 @@ With `score`, SINTAX and VSEARCH-LCA results are left out of the consolidation, 
 
 A reference database can give a confident result for a group it does not cover, e.g. a bacterial database classifying a chloroplast sequence, and each database is classified on its own, with its own minimum bootstrap or cutoff.
 With `--consolidate_taxonomies driver`, one database or classifier, the driver, classifies every ASV, and a rules table says which other database or classifier takes over for which taxa of the driver.
-That way each ASV is classified by a database that suits it, e.g. SILVA finds the chloroplast sequences and passes them to PR2, and SBDI-GTDB classifies the other bacteria and archaea.
+That way each ASV is classified by a database that suits it, e.g. SILVA finds the chloroplast sequences and passes them to PR2, and SBDI-GTDB classifies the bacteria and archaea that are not organelles.
 The table is given with [`--consolidation_rules`](https://nf-co.re/ampliseq/parameters#consolidation_rules), the name of a preset or the path to a CSV file with the header `driver,rank,taxon,target`.
 The table also decides which databases and classifiers run, so do not set `--dada_ref_taxonomy`, `--sintax_ref_taxonomy` and `--vsearch_lca_ref_taxonomy`.
 The default `--dada_ref_taxonomy` (SBDI-GTDB) is ignored in this mode and does not need to be changed.
@@ -346,7 +346,7 @@ The pipeline stops if one of the three parameters is given and names other datab
 It uses SILVA 138.2 as the driver, and its databases cover the small subunit rRNA gene of bacteria and archaea (16S) and of eukaryotes (18S).
 It has not been tested on any amplicon region.
 Chloroplast sequences go to PR2 5.1.0 (the PR2 name of a plastid is e.g. `Eukaryota:plas`), and mitochondrial sequences stay with SILVA, which has them as a bacterial family.
-Other bacteria and archaea go to SBDI-GTDB R11-RS232-2, and eukaryotes to PR2 5.1.0.
+Sequences that SILVA classifies as Bacteria or Archaea, and that are not organelles, go to SBDI-GTDB R11-RS232-2, and eukaryotes go to PR2 5.1.0.
 The database versions are pinned, so the result does not change with the default database.
 The taxa of the preset exist at those ranks in SILVA 138.2, where `Chloroplast` is an order and `Mitochondria` a family.
 If you have a table that worked well for your amplicons, please share it in an issue or a pull request, so that it can become a preset.
@@ -361,6 +361,10 @@ unite-fungi=8.3,Phylum,Ascomycota,DADA2:unite-fungi=8.2
 unite-fungi=8.3,Phylum,Basidiomycota,SINTAX:unite-fungi=8.2
 unite-fungi=8.3,,,VSEARCH-LCA:unite-fungi=8.2
 ```
+
+In this table, ASVs that `unite-fungi=8.3` classifies in the phylum Ascomycota get the taxonomy of the DADA2 `unite-fungi=8.2` classification.
+ASVs classified in the phylum Basidiomycota get the taxonomy of the SINTAX `unite-fungi=8.2` classification.
+All remaining ASVs get the taxonomy of the VSEARCH-LCA `unite-fungi=8.2` classification, because the last row has no `rank` and `taxon`.
 
 - The driver and each target is `CLASSIFIER:database` with the classifier `DADA2`, `SINTAX` or `VSEARCH-LCA`, e.g. `SINTAX:unite-fungi=8.2`.
   Only DADA2 can be used with several databases, so a bare name, e.g. `unite-fungi=8.3`, is a DADA2 `assignTaxonomy` database.

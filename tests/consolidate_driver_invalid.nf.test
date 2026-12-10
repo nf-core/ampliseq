@@ -124,7 +124,7 @@ nextflow_pipeline {
         then {
             assertAll(
                 { assert workflow.failed },
-                { assert workflow.stdout.any { it.contains("needs both rank and taxon") } || workflow.stderr.any { it.contains("needs both rank and taxon") } }
+                { assert workflow.stdout.any { it.contains("Object does not have some of the required properties [taxon]") } || workflow.stderr.any { it.contains("Object does not have some of the required properties [taxon]") } }
             )
         }
     }
@@ -257,7 +257,7 @@ nextflow_pipeline {
         then {
             assertAll(
                 { assert workflow.failed },
-                { assert workflow.stdout.any { it.contains("the first line must be the header") } || workflow.stderr.any { it.contains("the first line must be the header") } }
+                { assert workflow.stdout.any { it.contains("Missing required field(s): target") } || workflow.stderr.any { it.contains("Missing required field(s): target") } }
             )
         }
     }

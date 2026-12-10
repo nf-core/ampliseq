@@ -10,6 +10,7 @@
 
 include { UTILS_NFSCHEMA_PLUGIN     } from '../../nf-core/utils_nfschema_plugin'
 include { paramsSummaryMap          } from 'plugin/nf-schema'
+include { samplesheetToList         } from 'plugin/nf-schema'
 include { completionEmail           } from '../../nf-core/utils_nfcore_pipeline'
 include { completionSummary         } from '../../nf-core/utils_nfcore_pipeline'
 include { UTILS_NFCORE_PIPELINE     } from '../../nf-core/utils_nfcore_pipeline'
@@ -518,25 +519,12 @@ def consolidationRulesFile(String rules) {
     return preset.exists() ? preset : file(rules, checkIfExists: true)
 }
 
-def consolidationRulesFields(String line) {
-    return line.split(',', -1).collect { field -> field.trim().replaceAll(/^"|"$/, '').trim() }
-}
-
 //
 // Rows [driver, rank, taxon, target] of the rules table, in file order
 //
 def parseConsolidationRules(String rules) {
-    // a BOM or quotes around fields come from spreadsheet exports
-    def lines = consolidationRulesFile(rules).readLines().collect { line -> line.replace('\uFEFF', '') }.findAll { line -> line.trim() }
-    if (!lines || consolidationRulesFields(lines[0]) != ['driver', 'rank', 'taxon', 'target']) {
-        error("Invalid rules table `--consolidation_rules ${rules}`: the first line must be the header `driver,rank,taxon,target`.")
-    }
-    return lines.drop(1).withIndex().collect { line, i ->
-        def fields = consolidationRulesFields(line)
-        if (fields.size() != 4) {
-            error("Invalid rules table `--consolidation_rules ${rules}`: row ${i + 1} has ${fields.size()} columns, expected 4 (`driver,rank,taxon,target`).")
-        }
-        [driver: fields[0], rank: fields[1], taxon: fields[2], target: fields[3]]
+    return samplesheetToList(consolidationRulesFile(rules), "${workflow.projectDir}/assets/schema_consolidation_rules.json").collect { row ->
+        [driver: row[0], rank: row[1] ?: '', taxon: row[2] ?: '', target: row[3]]
     }
 }
 
@@ -602,14 +590,6 @@ def validateConsolidationRules() {
     }
     if (rules.collect { rule -> consolidationSource(rule.driver) }.unique().size() > 1) {
         consolidationRulesError("it names more than one driver (${rules*.driver.unique().join(', ')}). Only one driver per table is supported.")
-    }
-    rules.eachWithIndex { rule, i ->
-        if (!rule.driver || !rule.target) {
-            consolidationRulesError("row ${i + 1} has an empty driver or target.")
-        }
-        if (!rule.rank != !rule.taxon) {
-            consolidationRulesError("row ${i + 1} needs both rank and taxon, or neither to match every ASV.")
-        }
     }
 
     def sources = consolidationSources(rules)

@@ -330,16 +330,17 @@ A reference database can give a confident result for a group it does not cover, 
 With `--consolidate_taxonomies driver`, one database or classifier, the driver, classifies every ASV, and a rules table says which other database or classifier takes over for which taxa of the driver.
 That way each ASV is classified by a database that suits it, e.g. SILVA finds the chloroplast sequences and passes them to PR2, and SBDI-GTDB classifies the other bacteria and archaea.
 The table is given with [`--consolidation_rules`](https://nf-co.re/ampliseq/parameters#consolidation_rules), the name of a preset or the path to a CSV file with the header `driver,rank,taxon,target`.
-It also decides which databases and classifiers run, so leave `--dada_ref_taxonomy`, `--sintax_ref_taxonomy` and `--vsearch_lca_ref_taxonomy` out.
-The pipeline stops if they contradict the table.
-`--dada_ref_taxonomy` has a default, so the pipeline only notices it on the command line, not in a parameter file or configuration file; the table decides the DADA2 databases anyway.
+The table also decides which databases and classifiers run, so do not set `--dada_ref_taxonomy`, `--sintax_ref_taxonomy` and `--vsearch_lca_ref_taxonomy`.
+The default `--dada_ref_taxonomy` (SBDI-GTDB) is ignored in this mode and does not need to be changed.
+The pipeline stops if one of the three parameters is given and names other databases than the table, e.g. `--dada_ref_taxonomy` on the command line with a database that the table does not use.
+`--dada_ref_taxonomy` has a default, so the pipeline only notices it on the command line, not in a parameter file or configuration file.
 
 > [!WARNING]
 > Consolidation with `--consolidate_taxonomies driver` is experimental.
 > It has not been benchmarked, and a consolidated taxonomy is not necessarily more accurate than that of a single database.
 > Check the result against the tables of the individual databases and classifiers, which are always published.
 
-**Presets**
+###### Presets
 
 `--consolidation_rules ssu_rrna` is the only preset (`assets/consolidation_rules/ssu_rrna.csv`).
 It uses SILVA 138.2 as the driver, and its databases cover the small subunit rRNA gene of bacteria and archaea (16S) and of eukaryotes (18S).
@@ -350,7 +351,7 @@ The database versions are pinned, so the result does not change with the default
 The taxa of the preset exist at those ranks in SILVA 138.2, where `Chloroplast` is an order and `Mitochondria` a family.
 If you have a table that worked well for your amplicons, please share it in an issue or a pull request, so that it can become a preset.
 
-**Your own table**
+###### Your own table
 
 This example shows the notation for the three classifiers:
 
@@ -363,13 +364,14 @@ unite-fungi=8.3,,,VSEARCH-LCA:unite-fungi=8.2
 
 - The driver and each target is `CLASSIFIER:database` with the classifier `DADA2`, `SINTAX` or `VSEARCH-LCA`, e.g. `SINTAX:unite-fungi=8.2`.
   Only DADA2 can be used with several databases, so a bare name, e.g. `unite-fungi=8.3`, is a DADA2 `assignTaxonomy` database.
-- Every row has the same driver, and at least one database is a DADA2 database. Only one SINTAX and one VSEARCH-LCA database can be used. Kraken2 is not supported.
+- Every row has the same driver, and at least one database is a DADA2 database. Only one SINTAX and one VSEARCH-LCA database can be used.
 - For each ASV the rows are tried from the top, and the first row whose `rank` in the driver's result equals `taxon` applies. The ASV then takes the classification of `target`.
 - A row with an empty `rank` and `taxon` applies to every ASV that no earlier row matched, so it goes last.
 - A row whose target is the driver keeps the driver's classification, which stops later rows from applying to those ASVs.
 - An ASV that the target leaves unclassified, or that no row matches, keeps the driver's classification.
   Unclassified means no rank at all, not counting placeholder names such as `Genus_sp.`.
 - `rank` is one of the taxonomic levels of the driver's database, and `rank` and `taxon` must be spelled exactly as in that database.
+- The pipeline prints a warning for rows that no ASV matched, which often means a misspelled taxon.
   The preset has not been tested on any amplicon region.
   PR2 holds partial-length sequences, so it can classify some regions less well than SILVA does.
 

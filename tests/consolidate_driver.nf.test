@@ -10,18 +10,6 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                consolidation_rules = {
-                    def rules = File.createTempFile("rules", ".csv")
-                    rules.text = [
-                        "driver,rank,taxon,target",
-                        "unite-fungi=8.3,Phylum,Ascomycota,unite-fungi=8.2",
-                        "unite-fungi=8.3,Phylum,Basidiomycota,SINTAX:unite-fungi=8.2",
-                        "unite-fungi=8.3,Phylum,Chytridiomycota,unite-fungi=8.2",
-                        "unite-fungi=8.3,,,VSEARCH-LCA:unite-fungi=8.2",
-                        ""
-                    ].join("\n")
-                    rules.absolutePath
-                }()
             }
         }
 
@@ -36,7 +24,8 @@ nextflow_pipeline {
             def source = consolidated.drop(1).collect { it[consolidated[0].indexOf("classifier")] + ":" + it[consolidated[0].indexOf("database")] }
             def ruleRow = { rule -> counts.find { it[0] == rule } }
             def asvs = { rule -> ruleRow(rule)[counts[0].indexOf("asvs")] as Integer }
-            def report = path("$outputDir/summary_report/summary_report.html").text
+            // pandoc wraps lines, so compare with the whitespace collapsed
+            def report = path("$outputDir/summary_report/summary_report.html").text.replaceAll(/\s+/, " ")
             def fromTarget = { rule -> ruleRow(rule)[counts[0].indexOf("asvs_from_target")] as Integer }
             assertAll(
                 { assert snapshot(
@@ -62,6 +51,8 @@ nextflow_pipeline {
                 { assert path("$outputDir/dada2/ASV_tax.unite-fungi_8_3.tsv").exists() && path("$outputDir/dada2/ASV_tax.unite-fungi_8_2.tsv").exists() },
                 // the report says the rules decided, not the number of resolved levels
                 { assert report.contains("that the consolidation rules assigned it to") && !report.contains("resolved the most taxonomic levels") },
+                // the DADA2 section shows the first database's table and says so, instead of calling it consolidated
+                { assert report.contains("The results below are those of the first database") && !report.contains("Consolidated per ASV") },
                 // the table replaces the consolidation across the DADA2 databases
                 { assert !path("$outputDir/dada2/ASV_tax.consolidated.driver.tsv").exists() }
             )

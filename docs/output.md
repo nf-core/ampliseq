@@ -506,9 +506,7 @@ DADA2 still publishes its own table consolidated across its databases, see [DADA
 
 With `--consolidate_taxonomies driver`, each ASV takes its classification from the database or classifier that the rules table of `--consolidation_rules` names for it (see the [usage documentation](usage.md#consolidation-with-a-rules-table)).
 The table is published as `consolidated_taxonomy/ASV_tax.consolidated_across_classifiers.driver.tsv`, and the tables downstream of it are named as in the table below, with `<method>` being `driver`.
-The `classifier` and `database` columns record where each ASV was taken from, and the `confidence` column is empty only when more than one classifier took part.
-The number of ASVs per row of the rules table, and how many of them took the classification of their target, is in `consolidated_taxonomy/ASV_tax.consolidated_across_classifiers.driver.rule_counts.tsv`.
-The pipeline prints a warning for rows that no ASV matched, which often means a misspelled taxon.
+The `confidence` column is empty only when more than one classifier took part.
 DADA2 does not publish a table consolidated across its own databases (`dada2/ASV_tax.consolidated.<method>.tsv`) with `driver`, because the rules table takes its place.
 
 The names tell the consolidated tables apart, with `<method>` being `most-specific` or `score` for DADA2 databases only, and `most-specific` or `driver` across classifiers:
@@ -524,8 +522,8 @@ The names tell the consolidated tables apart, with `<method>` being `most-specif
 <summary>Output files</summary>
 
 - `consolidated_taxonomy/`
-  - `ASV_tax.consolidated_across_classifiers.most-specific.tsv`: Taxonomic classification for each ASV, with the `classifier` and `database` columns recording which classifier and database won the ASV.
-  - `ASV_tax.consolidated_across_classifiers.driver.rule_counts.tsv`: Only with `--consolidate_taxonomies driver`, next to `ASV_tax.consolidated_across_classifiers.driver.tsv`. One row per rule with the number of ASVs it matched and how many of them took the classification of the target, and a last row for ASVs that no rule matched.
+  - `ASV_tax.consolidated_across_classifiers.<method>.tsv`: Taxonomic classification for each ASV, with `<method>` being `most-specific` or `driver`. The `classifier` and `database` columns record which classifier and database the ASV was taken from, and are empty for an ASV that no classifier classified.
+  - `ASV_tax.consolidated_across_classifiers.driver.rule_counts.tsv`: Only with `--consolidate_taxonomies driver`. One row per row of the rules table, and a last row, `no rule`, for ASVs that no row matched. `asvs` is the number of ASVs for which the row was the first to match. `asvs_from_target` is how many of them took the classification of the target. The others kept the driver's classification, because the target left them unclassified, and the [summary report](#pipeline-summary-report) counts them under the driver's database.
 
 </details>
 

@@ -628,12 +628,12 @@ def validateConsolidationRules() {
     def tableDada = sources.findAll { source -> source.classifier == 'DADA2' }*.database as Set
     def givenDada = params.dada_ref_taxonomy && workflow.commandLine.contains('--dada_ref_taxonomy') ? params.dada_ref_taxonomy.tokenize(',')*.trim() as Set : tableDada
     if (givenDada != tableDada) {
-        error("Incompatible parameters: `--dada_ref_taxonomy ${params.dada_ref_taxonomy}` contradicts the DADA2 databases of the rules table (${tableDada.join(', ')}). With `--consolidate_taxonomies driver` the table decides the databases: leave `--dada_ref_taxonomy` out.")
+        error("Incompatible parameters: `--dada_ref_taxonomy ${params.dada_ref_taxonomy}` contradicts the DADA2 databases of the rules table (${tableDada.join(', ')}). With `--consolidate_taxonomies driver` the table decides the databases, so do not set `--dada_ref_taxonomy`.")
     }
     [['SINTAX', 'sintax_ref_taxonomy'], ['VSEARCH-LCA', 'vsearch_lca_ref_taxonomy']].each { classifier, param ->
         def tableDb = sources.find { source -> source.classifier == classifier }?.database
         if (params[param] && params[param] != tableDb) {
-            error("Incompatible parameters: `--${param} ${params[param]}` contradicts the rules table, which uses ${tableDb ? "${classifier}:${tableDb}" : "no ${classifier} database"}. With `--consolidate_taxonomies driver` the table decides the databases: leave `--${param}` out.")
+            error("Incompatible parameters: `--${param} ${params[param]}` contradicts the rules table, which uses ${tableDb ? "${classifier}:${tableDb}" : "no ${classifier} database"}. With `--consolidate_taxonomies driver` the table decides the databases, so do not set `--${param}`.")
         }
     }
 }

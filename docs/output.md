@@ -504,17 +504,21 @@ This table feeds the QIIME2 analysis and the R objects, unless multi-region anal
 Each classifier's own tables are published as before.
 DADA2 still publishes its own table consolidated across its databases, see [DADA2](#dada2).
 
-With `--consolidate_taxonomies driver`, the table is the one of the rules table of `--consolidation_rules` (see the [usage documentation](usage.md#consolidation-with-a-rules-table)), and it is named `ASV_tax.consolidated_across_classifiers.driver.tsv` etc.
-DADA2 does not publish a table consolidated across its databases then, and the `confidence` column is empty only when more than one classifier took part.
+With `--consolidate_taxonomies driver`, each ASV takes its classification from the database or classifier that the rules table of `--consolidation_rules` names for it (see the [usage documentation](usage.md#consolidation-with-a-rules-table)).
+The table is published as `consolidated_taxonomy/ASV_tax.consolidated_across_classifiers.driver.tsv`, and the tables downstream of it are named as in the table below, with `<method>` being `driver`.
+The `classifier` and `database` columns record where each ASV was taken from, and the `confidence` column is empty only when more than one classifier took part.
+The number of ASVs per row of the rules table, and how many of them took the classification of their target, is in `consolidated_taxonomy/ASV_tax.consolidated_across_classifiers.driver.rule_counts.tsv`.
+The pipeline prints a warning for rows that no ASV matched, which often means a misspelled taxon.
+DADA2 does not publish a table consolidated across its own databases (`dada2/ASV_tax.consolidated.<method>.tsv`) with `driver`, because the rules table takes its place.
 
-The names tell the two consolidated tables apart:
+The names tell the consolidated tables apart, with `<method>` being `most-specific` or `score` for DADA2 databases only, and `most-specific` or `driver` across classifiers:
 
-|                          | DADA2 databases only                                     | Across classifiers                                                                |
-| ------------------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Taxonomy table           | `dada2/ASV_tax.consolidated.<method>.tsv`                | `consolidated_taxonomy/ASV_tax.consolidated_across_classifiers.most-specific.tsv` |
-| Relative abundance table | `rel-table-ASV_with-DADA2-consolidated_<method>-tax.tsv` | `rel-table-ASV_with-CONSOLIDATED-ACROSS-CLASSIFIERS-most-specific-tax.tsv`        |
-| Summary table            | `ampliseq.taxonomy.DADA2.consolidated_<method>.tsv.gz`   | `ampliseq.taxonomy.CONSOLIDATED-ACROSS-CLASSIFIERS.most-specific.tsv.gz`          |
-| R objects                | `dada2_*`                                                | `consolidated_across_classifiers_*`                                               |
+|                          | DADA2 databases only                                     | Across classifiers                                                           |
+| ------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Taxonomy table           | `dada2/ASV_tax.consolidated.<method>.tsv`                | `consolidated_taxonomy/ASV_tax.consolidated_across_classifiers.<method>.tsv` |
+| Relative abundance table | `rel-table-ASV_with-DADA2-consolidated_<method>-tax.tsv` | `rel-table-ASV_with-CONSOLIDATED-ACROSS-CLASSIFIERS-<method>-tax.tsv`        |
+| Summary table            | `ampliseq.taxonomy.DADA2.consolidated_<method>.tsv.gz`   | `ampliseq.taxonomy.CONSOLIDATED-ACROSS-CLASSIFIERS.<method>.tsv.gz`          |
+| R objects                | `dada2_*`                                                | `consolidated_across_classifiers_*`                                          |
 
 <details markdown="1">
 <summary>Output files</summary>

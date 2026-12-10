@@ -564,6 +564,21 @@ def consolidationTaxlevels(Map source) {
     return own ?: "Kingdom,Phylum,Class,Order,Family,Genus,Species"
 }
 
+//
+// Database keys of the DADA2, SINTAX and VSEARCH-LCA classifiers: the parameters, or the rules table if there is one
+//
+def referenceTaxonomies() {
+    if (params.consolidate_taxonomies != 'driver') {
+        return [dada: params.dada_ref_taxonomy, sintax: params.sintax_ref_taxonomy, vsearch_lca: params.vsearch_lca_ref_taxonomy]
+    }
+    def sources = consolidationSources(parseConsolidationRules(params.consolidation_rules))
+    return [
+        dada:        sources.findAll { source -> source.classifier == 'DADA2' }*.database.join(','),
+        sintax:      sources.find { source -> source.classifier == 'SINTAX' }?.database,
+        vsearch_lca: sources.find { source -> source.classifier == 'VSEARCH-LCA' }?.database
+    ]
+}
+
 def consolidationRulesError(String message) {
     error("Invalid rules table `--consolidation_rules ${params.consolidation_rules}`: ${message}")
 }

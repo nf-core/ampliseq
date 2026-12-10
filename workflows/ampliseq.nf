@@ -141,6 +141,9 @@ workflow AMPLISEQ {
     ch_expected_abundances // channel: [ path(expected_abundances) ] or empty
     ch_expected_profile    // channel: [ path(expected_profile) ] or empty
     ch_metadata_category   // channel: tokenized metadata_category, or empty
+    dada_ref_taxonomy        // string: DADA2 database key(s), comma-separated
+    sintax_ref_taxonomy      // string: SINTAX database key, or null
+    vsearch_lca_ref_taxonomy // string: VSEARCH-LCA database key, or null
 
     main:
     // set empty channels
@@ -164,17 +167,8 @@ workflow AMPLISEQ {
     trunclenf = params.trunclenf ?: 0
     trunclenr = params.trunclenr ?: 0
 
-    dada_ref_taxonomy        = params.dada_ref_taxonomy
-    sintax_ref_taxonomy      = params.sintax_ref_taxonomy
-    vsearch_lca_ref_taxonomy = params.vsearch_lca_ref_taxonomy
-
     val_consolidation_rules   = params.consolidate_taxonomies == 'driver' ? parseConsolidationRules(params.consolidation_rules) : []
     val_consolidation_sources = val_consolidation_rules ? consolidationSources(val_consolidation_rules) : []
-    if (val_consolidation_rules) {
-        dada_ref_taxonomy        = val_consolidation_sources.findAll { source -> source.classifier == 'DADA2' }*.database.join(',')
-        sintax_ref_taxonomy      = val_consolidation_sources.find { source -> source.classifier == 'SINTAX' }?.database
-        vsearch_lca_ref_taxonomy = val_consolidation_sources.find { source -> source.classifier == 'VSEARCH-LCA' }?.database
-    }
     if ( !single_end && !params.illumina_pe_readthrough && (params.trunclenf == null || params.trunclenr == null) && !params.input_fasta ) {
         find_truncation_values = true
         log.warn "No DADA2 read truncation cutoffs were specified (`--trunclenf` & `--trunclenr`), therefore reads will be truncated where median quality drops below ${params.trunc_qmin} (defined by `--trunc_qmin`) but at least a fraction of ${params.trunc_rmin} (defined by `--trunc_rmin`) of the reads will be retained.\nThe chosen cutoffs do not account for required overlap for merging, therefore DADA2 might have poor merging efficiency or even fail.\nThe cutoffs are chosen before any quality score-based read truncation (using `--truncq`) is performed.\n"

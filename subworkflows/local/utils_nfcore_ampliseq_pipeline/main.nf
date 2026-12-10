@@ -511,9 +511,6 @@ def makeComplement(seq) {
 }
 
 //
-// Exit pipeline if incorrect --dada_ref_taxonomy key provided
-//
-//
 // Rules table of --consolidate_taxonomies driver: the name of a preset in assets/consolidation_rules/, or a path
 //
 def consolidationRulesFile(String rules) {
@@ -646,6 +643,9 @@ def validateConsolidationRules() {
     }
 }
 
+//
+// Exit pipeline if incorrect --dada_ref_taxonomy key provided
+//
 def dadareftaxonomyExistsError() {
     if (params.dada_ref_databases && params.dada_ref_taxonomy) {
         // --dada_ref_taxonomy accepts a comma-separated list of databases; every listed one must exist

@@ -352,7 +352,7 @@ silva=138.2,,,pr2=5.1.0
 - A row with an empty `rank` and `taxon` applies to every ASV that no earlier row matched, so it goes last.
 - A row whose target is the driver keeps the driver's classification, which stops later rows from applying to those ASVs.
 - An ASV that the target leaves unclassified, or that no row matches, keeps the driver's classification.
-  Unclassified means no rank at all: a target that only gives the domain replaces a deeper result of the driver.
+  Unclassified means no rank at all, not counting placeholder names such as `Genus_sp.`: a target that only gives the domain replaces a deeper result of the driver.
 - `rank` must be one of the taxonomic levels of the driver's database, with the same spelling.
   Rank names are otherwise harmonised as described for multiple DADA2 databases above, using the levels of the driver.
 - Taxon names must be spelled as the driver's database spells them, and cannot contain commas. The pipeline does not check that a database has the taxon.

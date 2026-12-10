@@ -5,13 +5,14 @@ nextflow_pipeline {
     tag "pipeline"
     profile "test"
 
+
     test("-profile test --consolidate_taxonomies driver without --consolidation_rules fails") {
 
         when {
             params {
                 outdir = "$outputDir"
                 consolidate_taxonomies = "driver"
-                
+
             }
         }
 
@@ -177,6 +178,113 @@ nextflow_pipeline {
             assertAll(
                 { assert workflow.failed },
                 { assert workflow.stdout.any { it.contains("uses no DADA2 database") } || workflow.stderr.any { it.contains("uses no DADA2 database") } }
+            )
+        }
+    }
+
+    test("-profile test --consolidation_rules with two SINTAX databases fails") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                consolidate_taxonomies = "driver"
+                consolidation_rules = {
+                    def rules = File.createTempFile("rules", ".csv")
+                    rules.text = [
+                        "driver,rank,taxon,target",
+                        "silva=138.2,Domain,Bacteria,SINTAX:greengenes2",
+                        "silva=138.2,Domain,Eukaryota,SINTAX:midori2-co1",
+                        ""
+                    ].join("\n")
+                    rules.absolutePath
+                }()
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.stdout.any { it.contains("more than one SINTAX database") } || workflow.stderr.any { it.contains("more than one SINTAX database") } }
+            )
+        }
+    }
+
+    test("-profile test --skip_dada_taxonomy with a rules table fails") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                consolidate_taxonomies = "driver"
+                consolidation_rules = {
+                    def rules = File.createTempFile("rules", ".csv")
+                    rules.text = [
+                        "driver,rank,taxon,target",
+                        "silva=138.2,Domain,Bacteria,sbdi-gtdb",
+                        ""
+                    ].join("\n")
+                    rules.absolutePath
+                }()
+                skip_dada_taxonomy = true
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.stdout.any { it.contains("needs DADA2 taxonomy") } || workflow.stderr.any { it.contains("needs DADA2 taxonomy") } }
+            )
+        }
+    }
+
+    test("-profile test --consolidation_rules with a wrong header fails") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                consolidate_taxonomies = "driver"
+                consolidation_rules = {
+                    def rules = File.createTempFile("rules", ".csv")
+                    rules.text = [
+                        "driver,rank,taxon",
+                        "silva=138.2,Domain,Bacteria,sbdi-gtdb",
+                        ""
+                    ].join("\n")
+                    rules.absolutePath
+                }()
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.stdout.any { it.contains("the first line must be the header") } || workflow.stderr.any { it.contains("the first line must be the header") } }
+            )
+        }
+    }
+
+    test("-profile test --dada_ref_taxonomy on the command line that the rules table does not use fails") {
+
+        when {
+            options "--dada_ref_taxonomy midori2-co1"
+            params {
+                outdir = "$outputDir"
+                consolidate_taxonomies = "driver"
+                consolidation_rules = {
+                    def rules = File.createTempFile("rules", ".csv")
+                    rules.text = [
+                        "driver,rank,taxon,target",
+                        "silva=138.2,Domain,Bacteria,sbdi-gtdb",
+                        ""
+                    ].join("\n")
+                    rules.absolutePath
+                }()
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.stdout.any { it.contains("contradicts the DADA2 databases of the rules table") } || workflow.stderr.any { it.contains("contradicts the DADA2 databases of the rules table") } }
             )
         }
     }

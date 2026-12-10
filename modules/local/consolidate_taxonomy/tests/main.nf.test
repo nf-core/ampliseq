@@ -46,6 +46,7 @@ nextflow_process {
         }
     }
 
+
     test("a rank holding only F is kept as text") {
 
         when {
@@ -84,6 +85,7 @@ nextflow_process {
         }
     }
 
+
     test("BOLD_bin does not count as a rank") {
 
         when {
@@ -120,6 +122,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("score: a genus assignment more confident at family wins over a family assignment") {
 
@@ -159,6 +162,7 @@ nextflow_process {
         }
     }
 
+
     test("score: a family assignment more confident at family wins over a genus assignment") {
 
         when {
@@ -195,6 +199,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("score: databases tied at a shared rank are compared again at their next shared rank") {
 
@@ -235,6 +240,7 @@ nextflow_process {
         }
     }
 
+
     test("score: a deeper rank without bootstrap breaks a tie") {
 
         when {
@@ -272,6 +278,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("most-specific: the table with the deepest rank wins per ASV, whichever classifier made it") {
 
@@ -314,6 +321,7 @@ nextflow_process {
         }
     }
 
+
     test("most-specific: a tie goes to the first listed source") {
 
         when {
@@ -351,6 +359,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("most-specific: a tie follows the order of the sources, not the classifier names") {
 
@@ -391,6 +400,7 @@ nextflow_process {
         }
     }
 
+
     test("most-specific: confidence is blank when tables from different classifiers are mixed") {
 
         when {
@@ -429,6 +439,7 @@ nextflow_process {
         }
     }
 
+
     test("most-specific: confidence is kept when all tables come from DADA2") {
 
         when {
@@ -464,6 +475,7 @@ nextflow_process {
         }
     }
 
+
     test("most-specific: a table without any of the target ranks stops the process") {
 
         when {
@@ -497,6 +509,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("most-specific: an ASV nobody classified has no classifier or database") {
 
@@ -539,6 +552,7 @@ nextflow_process {
         }
     }
 
+
     test("most-specific: ranks filled are counted, so a gap does not make a table deeper") {
 
         when {
@@ -574,6 +588,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("most-specific: a Genus_sp. placeholder species is not a deeper assignment") {
 
@@ -612,6 +627,7 @@ nextflow_process {
         }
     }
 
+
     test("most-specific: _X and _XX placeholder ranks are not counted as assigned") {
 
         when {
@@ -647,6 +663,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("most-specific: a real species wins, and placeholder names stay in the output") {
 
@@ -686,6 +703,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("score: a Genus_sp. placeholder species is not a deeper assignment") {
 
@@ -739,7 +757,9 @@ nextflow_process {
                         "asv3|Archaea|Euryarchaeota|1|1|1|GGGG",
                         "asv4|Bacteria|Cyanobacteria|1|1|1|TTTT",
                         "asv5|Viruses||1|1||ACAC",
-                        "asv6|Bacteria|Keep|1|1|1|AGAG"
+                        "asv6|Bacteria|Keep|1|1|1|AGAG",
+                        "asv7|Bacteria|Firmicutes|1|1|1|CCAA",
+                        "asv8|Bacteria|Firmicutes|1|1|1|GGAA"
                     ].join(";") + ";",
                     "t1": "ASV_ID|Kingdom|Phylum|confidence|kingdom_confidence|phylum_confidence|sequence;" + [
                         "asv1|Bacteria|Bacillota|1|1|1|AAAA",
@@ -747,7 +767,9 @@ nextflow_process {
                         "asv3|||0|0|0|GGGG",
                         "asv4|Bacteria|Bacillota|1|1|1|TTTT",
                         "asv5|Bacteria|Bacillota|1|1|1|ACAC",
-                        "asv6|Bacteria|Bacillota|1|1|1|AGAG"
+                        "asv6|Bacteria|Bacillota|1|1|1|AGAG",
+                        "asv7|Bacteria||0.9|0.9||CCAA",
+                        "asv8|Bacteria_X|Phylum_X|0.9|0.9|0.9|GGAA"
                     ].join(";") + ";",
                     "t2": "ASV_ID|Kingdom|Phylum|confidence|kingdom_confidence|phylum_confidence|sequence;" + [
                         "asv1|Eukaryota|Opisthokonta|1|1|1|AAAA",
@@ -755,7 +777,9 @@ nextflow_process {
                         "asv3|Eukaryota|Opisthokonta|1|1|1|GGGG",
                         "asv4|Eukaryota|Cyanophora|1|1|1|TTTT",
                         "asv5|Eukaryota|Opisthokonta|1|1|1|ACAC",
-                        "asv6|Eukaryota|Opisthokonta|1|1|1|AGAG"
+                        "asv6|Eukaryota|Opisthokonta|1|1|1|AGAG",
+                        "asv7|Eukaryota|Opisthokonta|1|1|1|CCAA",
+                        "asv8|Eukaryota|Opisthokonta|1|1|1|GGAA"
                     ].join(";") + ";"
                 ]
                 def files = ["drv", "t1", "t2"].collect { key ->
@@ -764,16 +788,17 @@ nextflow_process {
                     file(f.absolutePath)
                 }
                 def rules = new File(dir, "rules.csv")
-                rules.text = [
-                    "driver,rank,taxon,target",
-                    "drv,Phylum,Keep,drv",
+                // as saved by a spreadsheet: BOM, quoted fields, CRLF
+                rules.setText([
+                    "\\uFEFF\\"driver\\",\\"rank\\",\\"taxon\\",\\"target\\"",
+                    "\\"drv\\",\\"Phylum\\",\\"Keep\\",\\"drv\\"",
                     "drv,Phylum,Cyanobacteria,t2",
                     "drv,Kingdom,Bacteria,t1",
                     "drv,Kingdom,Eukaryota,t2",
                     "drv,Kingdom,Archaea,t1",
                     "drv,Kingdom,Fungi,t2",
                     ""
-                ].join("\\n")
+                ].join("\\r\\n"), "UTF-8")
                 input[0] = files
                 input[1] = "driver"
                 input[2] = "DADA2:drv,DADA2:t1,DADA2:t2"
@@ -807,14 +832,20 @@ nextflow_process {
                 { assert db("asv5") == "drv" && phylum("asv5") == "" },
                 // a rule whose target is the driver stops the search, so Kingdom Bacteria is not reached
                 { assert db("asv6") == "drv" && phylum("asv6") == "Keep" },
+                // a target that gives only the domain is a classification: it replaces the deeper driver result, and DADA2 sources keep the confidence
+                { assert db("asv7") == "t1" && phylum("asv7") == "" && row("asv7")[header.indexOf("confidence")] == "0.9" },
+                // a target with placeholder names only is unclassified: the driver keeps the ASV
+                { assert db("asv8") == "drv" && phylum("asv8") == "Firmicutes" && row("asv8")[header.indexOf("confidence")] == "1" },
                 { assert counts[0] == ["rule", "driver", "rank", "taxon", "target", "asvs", "asvs_from_target"] },
-                { assert count("1") == "1" && count("2") == "1" && count("3") == "1" && count("4") == "1" },
+                { assert count("1") == "1" && count("2") == "1" && count("3") == "3" && count("4") == "1" },
+                { assert fromTarget("3") == "2" },
                 { assert count("5") == "1" && fromTarget("5") == "0" },
                 { assert count("6") == "0" },
                 { assert count("no rule") == "1" }
             )
         }
     }
+
 
     test("driver: a row without rank and taxon takes every ASV no earlier rule matched") {
 
@@ -860,6 +891,7 @@ nextflow_process {
         }
     }
 
+
     test("driver: a rule rank named Domain applies to a table whose rank is Kingdom") {
 
         when {
@@ -898,6 +930,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("driver: a bare name is DADA2 and a version in the name matches the label with = and . replaced") {
 
@@ -941,6 +974,7 @@ nextflow_process {
         }
     }
 
+
     test("driver: a rule rank that the output ranks do not have stops the process") {
 
         when {
@@ -972,6 +1006,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("driver: the driver is found by its name whatever its position or classifier, and missing or unclassified ASVs are handled") {
 

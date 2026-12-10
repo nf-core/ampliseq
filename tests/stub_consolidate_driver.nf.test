@@ -15,13 +15,14 @@ nextflow_pipeline {
                 ref_taxonomy_storage = "$outputDir/ref-storage"
                 consolidation_rules = {
                     def rules = File.createTempFile("rules", ".csv")
+                    // as saved by a spreadsheet: BOM, quoted fields, CRLF
                     rules.text = [
-                        "driver,rank,taxon,target",
-                        "unite-fungi=8.3,Phylum,Ascomycota,unite-fungi=8.2",
+                        "\uFEFF\"driver\",\"rank\",\"taxon\",\"target\"",
+                        "\"unite-fungi=8.3\",\"Phylum\",\"Ascomycota\",\"unite-fungi=8.2\"",
                         "unite-fungi=8.3,Phylum,Basidiomycota,SINTAX:unite-fungi=8.2",
                         "unite-fungi=8.3,,,VSEARCH-LCA:unite-fungi=8.2",
                         ""
-                    ].join("\n")
+                    ].join("\r\n")
                     rules.absolutePath
                 }()
             }

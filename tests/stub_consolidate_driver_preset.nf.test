@@ -23,6 +23,7 @@ nextflow_pipeline {
             def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
 
             assert workflow.success
+            def preset = path("$projectDir/assets/consolidation_rules/ssu_rrna.csv").readLines()
             assertAll(
                 { assert snapshot(
                     // Number of tasks that completed successfully
@@ -37,6 +38,12 @@ nextflow_pipeline {
                 { assert path("$outputDir/dada2/ASV_tax.pr2_5_1_0.tsv").exists() },
                 { assert path("$outputDir/dada2/ASV_tax.sbdi-gtdb_R11-RS232-2.tsv").exists() },
                 { assert path("$outputDir/consolidated_taxonomy/ASV_tax.consolidated_across_classifiers.driver.rule_counts.tsv").exists() },
+                // the order of the preset matters: mitochondria and chloroplasts are bacteria and eukaryote-like, so their rows must come first
+                { assert preset[0] == "driver,rank,taxon,target" },
+                { assert preset.findIndexOf { it.contains(",Domain,Bacteria,") } > 0 },
+                { assert preset.findIndexOf { it.contains(",Family,Mitochondria,silva=138.2") } in 1..<preset.findIndexOf { it.contains(",Domain,Bacteria,") } },
+                { assert preset.findIndexOf { it.contains(",Order,Chloroplast,pr2=5.1.0") } in 1..<preset.findIndexOf { it.contains(",Domain,Bacteria,") } },
+                { assert preset.every { it.startsWith("driver") || it.startsWith("silva=138.2,") } },
                 { assert !stable_path.any { it.startsWith("sintax") || it.startsWith("vsearch_lca") } }
             )
         }

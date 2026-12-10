@@ -36,6 +36,7 @@ nextflow_pipeline {
             def source = consolidated.drop(1).collect { it[consolidated[0].indexOf("classifier")] + ":" + it[consolidated[0].indexOf("database")] }
             def ruleRow = { rule -> counts.find { it[0] == rule } }
             def asvs = { rule -> ruleRow(rule)[counts[0].indexOf("asvs")] as Integer }
+            def report = path("$outputDir/summary_report/summary_report.html").text
             def fromTarget = { rule -> ruleRow(rule)[counts[0].indexOf("asvs_from_target")] as Integer }
             assertAll(
                 { assert snapshot(
@@ -59,6 +60,8 @@ nextflow_pipeline {
                 { assert asvs("3") == 0 },
                 { assert path("$metaDir/nextflow.log").text.contains("Consolidation rule(s) that no ASV matched: 3 (unite-fungi=8.3, Phylum Chytridiomycota -> unite-fungi=8.2)") },
                 { assert path("$outputDir/dada2/ASV_tax.unite-fungi_8_3.tsv").exists() && path("$outputDir/dada2/ASV_tax.unite-fungi_8_2.tsv").exists() },
+                // the report says the rules decided, not the number of resolved levels
+                { assert report.contains("that the consolidation rules assigned it to") && !report.contains("resolved the most taxonomic levels") },
                 // the table replaces the consolidation across the DADA2 databases
                 { assert !path("$outputDir/dada2/ASV_tax.consolidated.driver.tsv").exists() }
             )

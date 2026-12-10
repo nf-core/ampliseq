@@ -10,9 +10,6 @@ nextflow_process {
     test("UNITE: the SH is split off only when the species label ends in one") {
 
         when {
-            params {
-                sintax_ref_taxonomy = "unite-fungi"
-            }
             process {
                 """
                 def dir = File.createTempDir()
@@ -38,6 +35,7 @@ nextflow_process {
                 input[1] = file(fasta.absolutePath)
                 input[2] = "ASV_tax_sintax.tsv"
                 input[3] = ""
+                input[4] = "unite-fungi"
                 """
             }
         }

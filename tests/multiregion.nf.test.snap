@@ -105,9 +105,6 @@
                 "SEQTK_SIZE": {
                     "seqtk": "1.4-r122"
                 },
-                "SEQTK_SIZE_INPUT": {
-                    "seqtk": "1.4-r122"
-                },
                 "SIDLE_ALIGN": {
                     "q2-sidle": "2021.2.dev0",
                     "qiime2": "2021.4.0",

@@ -29,7 +29,7 @@ include { DOWNLOAD_REFERENCE as DOWNLOAD_REFERENCE_QIIME      } from '../modules
 include { DOWNLOAD_REFERENCE as DOWNLOAD_REFERENCE_SIDLE      } from '../modules/local/download_reference/main'
 include { DOWNLOAD_REFERENCE as DOWNLOAD_REFERENCE_SIDLE_TREE } from '../modules/local/download_reference/main'
 include { RENAME_RAW_DATA_FILES         } from '../modules/local/rename_raw_data_files/main'
-include { SEQTK_SIZE as SEQTK_SIZE_INPUT        } from '../modules/nf-core/seqtk/size/main'
+include { SEQTK_SIZE                       } from '../modules/nf-core/seqtk/size/main'
 include { SEQTK_SIZE as SEQTK_SIZE_CHOPPER_IN   } from '../modules/nf-core/seqtk/size/main'
 include { SEQTK_SIZE as SEQTK_SIZE_CHOPPER_OUT  } from '../modules/nf-core/seqtk/size/main'
 include { MERGE_STATS as MERGE_STATS_CUTADAPT } from '../modules/local/merge_stats/main'
@@ -246,7 +246,7 @@ workflow AMPLISEQ {
     //Filter empty files
     ch_reads_result =
         ch_input_reads.dump(tag:'ch_input_reads')
-            .join( SEQTK_SIZE_INPUT ( ch_input_reads ).size )
+            .join( SEQTK_SIZE ( ch_input_reads ).size )
             .branch { _meta, _reads, size ->
                 failed: size.readLines()*.tokenize('\t')*.first()*.toLong().min() < params.min_read_counts
                 passed: true }

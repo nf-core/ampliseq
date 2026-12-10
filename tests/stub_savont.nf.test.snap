@@ -120,9 +120,6 @@
                 "SEQTK_SIZE_CHOPPER_OUT": {
                     "seqtk": "1.4-r122"
                 },
-                "SEQTK_SIZE_INPUT": {
-                    "seqtk": "1.4-r122"
-                },
                 "SUMMARY_TABLE_TAXONOMY": {
                     "R": "stub"
                 },

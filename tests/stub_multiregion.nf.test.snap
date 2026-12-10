@@ -93,9 +93,6 @@
                 "SEQTK_SIZE": {
                     "seqtk": "1.4-r122"
                 },
-                "SEQTK_SIZE_INPUT": {
-                    "seqtk": "1.4-r122"
-                },
                 "SIDLE_ALIGN": {
                     "q2-sidle": "stub"
                 },

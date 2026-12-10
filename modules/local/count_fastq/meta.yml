@@ -1,15 +1,16 @@
 name: count_fastq
-description: Counts the reads in each FASTQ file of a sample, as a native task cached on resume
+description: Counts the reads in each FASTQ file of a sample
 keywords:
   - count
   - fastq
   - reads
 tools:
-  - nextflow:
-      description: Nextflow splitter countFastq()
-      homepage: https://www.nextflow.io/
+  - seqtk:
+      description: Toolkit for processing sequences in FASTA/Q formats
+      homepage: https://github.com/lh3/seqtk
+      documentation: https://docs.csc.fi/apps/seqtk/
       licence:
-        - Apache-2.0
+        - MIT
       identifier: ""
 input:
   - - meta:
@@ -24,8 +25,8 @@ output:
           type: map
           description: Groovy Map containing sample information, e.g. [ id:'test' ]
       - counts:
-          type: list
-          description: Read count of each FASTQ file, in input order
+          type: string
+          description: Read count of each FASTQ file, one per line, in input order
 authors:
   - "@maxulysse"
 maintainers:

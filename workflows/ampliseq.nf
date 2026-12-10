@@ -244,7 +244,7 @@ workflow AMPLISEQ {
         ch_input_reads.dump(tag:'ch_input_reads')
             .join( COUNT_FASTQ_INPUT ( ch_input_reads ).counts )
             .branch { _meta, _reads, counts ->
-                failed: counts.min() < params.min_read_counts
+                failed: counts.tokenize()*.toLong().min() < params.min_read_counts
                 passed: true }
     ch_reads = ch_reads_result.passed.map { meta, reads, _counts -> [ meta, reads ] }
     ch_reads_result.failed
@@ -515,8 +515,8 @@ workflow AMPLISEQ {
         COUNT_FASTQ_CHOPPER_IN ( ch_reads_trimming )
         COUNT_FASTQ_CHOPPER_OUT ( CHOPPER.out.fastq )
         ch_stats_chopper = COUNT_FASTQ_CHOPPER_IN.out.counts
-            .map { meta, counts -> [meta.id, counts[0]] }
-            .join( COUNT_FASTQ_CHOPPER_OUT.out.counts.map { meta, counts -> [meta.id, counts[0]] }, by: 0 )
+            .map { meta, counts -> [meta.id, counts.tokenize()[0]] }
+            .join( COUNT_FASTQ_CHOPPER_OUT.out.counts.map { meta, counts -> [meta.id, counts.tokenize()[0]] }, by: 0 )
             .collectFile(keepHeader: true, skip: 1, sort: true, cache: true) { sample, read_counts_in, read_counts_out ->
                 ["chopper_readcounts.tsv", "sample\tchopper_input\tchopper_output\n${sample}\t${read_counts_in}\t${read_counts_out}\n"] }
         ch_stats = ch_stats_chopper
@@ -526,7 +526,7 @@ workflow AMPLISEQ {
             CHOPPER.out.fastq
                 .join( COUNT_FASTQ_CHOPPER_OUT.out.counts )
                 .branch { _meta, _reads, counts ->
-                    failed: counts[0] < params.min_read_counts
+                    failed: counts.tokenize()[0].toLong() < params.min_read_counts
                     passed: true }
         ch_reads_trimming = ch_reads_trimming_check.passed
             .map { meta, reads, _counts -> [ meta, reads ] }

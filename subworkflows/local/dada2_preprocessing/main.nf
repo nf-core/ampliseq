@@ -93,7 +93,7 @@ workflow DADA2_PREPROCESSING {
         DADA2_FILTNTRIM.out.reads_logs_args
             .join( COUNT_FASTQ ( DADA2_FILTNTRIM.out.reads_logs_args.map { meta, reads, _logs, _args -> [ meta, reads ] } ).counts )
             .branch { _meta, _reads, _logs, _args, counts ->
-                failed: counts.min() < params.min_read_counts
+                failed: counts.tokenize()*.toLong().min() < params.min_read_counts
                 passed: true
             }
     ch_dada2_filtntrim_results_passed = ch_dada2_filtntrim_results.passed.map { meta, reads, logs, args, _counts -> [ meta, reads, logs, args ] }

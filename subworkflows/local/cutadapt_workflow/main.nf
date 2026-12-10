@@ -52,7 +52,7 @@ workflow CUTADAPT_WORKFLOW {
     ch_trimmed_reads_result = ch_trimmed_reads
         .join( COUNT_FASTQ ( ch_trimmed_reads ).counts )
         .branch { _meta, _reads, counts ->
-            failed: counts.min() < params.min_read_counts
+            failed: counts.tokenize()*.toLong().min() < params.min_read_counts
             passed: true
         }
     ch_trimmed_reads_passed = ch_trimmed_reads_result.passed.map { meta, reads, _counts -> [ meta, reads ] }

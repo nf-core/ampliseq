@@ -1,7 +1,7 @@
 {
     "-profile test_multiregion -stub": {
         "content": [
-            146,
+            191,
             {
                 "CUTADAPT_BASIC": {
                     "cutadapt": 5.2
@@ -89,6 +89,9 @@
                 },
                 "RENAME_RAW_DATA_FILES": {
                     "bash": "5.2.37(1)-release"
+                },
+                "SEQTK_SIZE": {
+                    "seqtk": "1.4-r122"
                 },
                 "SIDLE_ALIGN": {
                     "q2-sidle": "stub"
@@ -314,10 +317,10 @@
                 "summary_tables/ampliseq.counts.tsv.gz"
             ]
         ],
-        "timestamp": "2026-11-23T15:54:16.86144635",
+        "timestamp": "2026-12-08T11:20:15.703314096",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.5"
+            "nextflow": "26.10.0"
         }
     }
 }

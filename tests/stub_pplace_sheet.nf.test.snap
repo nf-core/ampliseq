@@ -1,7 +1,7 @@
 {
     "-profile test_pplace_sheet -stub": {
         "content": [
-            77,
+            89,
             {
                 "BARRNAP": {
                     "barrnap": "stub"
@@ -131,6 +131,9 @@
                 },
                 "RENAME_RAW_DATA_FILES": {
                     "bash": "5.2.37(1)-release"
+                },
+                "SEQTK_SIZE": {
+                    "seqtk": "1.4-r122"
                 },
                 "SUMMARY_TABLE_COUNTS": {
                     "R": "stub"
@@ -292,10 +295,10 @@
                 "treesummarizedexperiment/qiime2_TreeSummarizedExperiment.rds"
             ]
         ],
-        "timestamp": "2026-11-23T15:59:23.710222501",
+        "timestamp": "2026-12-08T11:26:42.081942878",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.5"
+            "nextflow": "26.10.0"
         }
     }
 }

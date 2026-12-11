@@ -2250,7 +2250,10 @@ if ( !isFALSE(params$sintax_ref_tax_title) ) {
     methods_taxonomic_classification <- c(methods_taxonomic_classification,
         paste("SINTAX with a user provided database", sep=""))
 }
-if (!isFALSE(params$vsearch_lca_taxonomy)) {
+if ( !isFALSE(params$vsearch_lca_ref_tax_title) ) {
+    methods_taxonomic_classification <- c(methods_taxonomic_classification,
+        paste("VSEARCH usearch_global with --lcaout and the database '",params$vsearch_lca_ref_tax_title,"' (`", params$vsearch_lca_ref_tax_citation,"`)", sep=""))
+} else if (!isFALSE(params$vsearch_lca_taxonomy)) {
     methods_taxonomic_classification <- c(methods_taxonomic_classification,
         paste("VSEARCH usearch_global with --lcaout and a user provided reference database", sep=""))
 }

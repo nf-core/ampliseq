@@ -1,7 +1,7 @@
 {
     "-profile test_pplace_sheet": {
         "content": [
-            94,
+            106,
             {
                 "BARRNAP": {
                     "barrnap": 0.9
@@ -169,6 +169,9 @@
                 },
                 "RENAME_RAW_DATA_FILES": {
                     "bash": "5.2.37(1)-release"
+                },
+                "SEQTK_SIZE": {
+                    "seqtk": "1.4-r122"
                 },
                 "SEQTK_SUBSEQ": {
                     "seqtk": "1.4-r122"

@@ -23,7 +23,7 @@
     },
     "-profile test_savont": {
         "content": [
-            67,
+            91,
             {
                 "BARRNAP": {
                     "barrnap": 0.9
@@ -139,6 +139,15 @@
                 },
                 "SAVONT_EXPORT": {
                     "savont": "0.8.0"
+                },
+                "SEQTK_SIZE": {
+                    "seqtk": "1.4-r122"
+                },
+                "SEQTK_SIZE_CHOPPER_IN": {
+                    "seqtk": "1.4-r122"
+                },
+                "SEQTK_SIZE_CHOPPER_OUT": {
+                    "seqtk": "1.4-r122"
                 },
                 "SUMMARY_TABLE_TAXONOMY": {
                     "R": "4.3.1",

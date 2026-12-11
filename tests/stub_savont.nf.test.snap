@@ -1,7 +1,7 @@
 {
     "-profile test_savont -stub": {
         "content": [
-            69,
+            93,
             {
                 "BARRNAP": {
                     "barrnap": "stub"
@@ -110,6 +110,15 @@
                 },
                 "SAVONT_EXPORT": {
                     "savont": "0.8.0"
+                },
+                "SEQTK_SIZE": {
+                    "seqtk": "1.4-r122"
+                },
+                "SEQTK_SIZE_CHOPPER_IN": {
+                    "seqtk": "1.4-r122"
+                },
+                "SEQTK_SIZE_CHOPPER_OUT": {
+                    "seqtk": "1.4-r122"
                 },
                 "SUMMARY_TABLE_TAXONOMY": {
                     "R": "stub"
@@ -251,10 +260,10 @@
                 "treesummarizedexperiment/dada2_TreeSummarizedExperiment.rds"
             ]
         ],
-        "timestamp": "2026-11-23T16:03:31.552903757",
+        "timestamp": "2026-12-08T11:28:12.221944165",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.5"
+            "nextflow": "26.10.0"
         }
     }
 }

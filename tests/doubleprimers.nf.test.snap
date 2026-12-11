@@ -1,7 +1,7 @@
 {
     "-profile test_doubleprimers": {
         "content": [
-            47,
+            53,
             {
                 "BARRNAP": {
                     "barrnap": 0.9
@@ -117,6 +117,9 @@
                 },
                 "RENAME_RAW_DATA_FILES": {
                     "bash": "5.2.37(1)-release"
+                },
+                "SEQTK_SIZE": {
+                    "seqtk": "1.4-r122"
                 },
                 "SUMMARY_TABLE_COUNTS": {
                     "R": "4.3.1",

@@ -1,7 +1,7 @@
 {
     "-profile test_single -stub": {
         "content": [
-            44,
+            56,
             {
                 "BARRNAP": {
                     "barrnap": "stub"
@@ -71,6 +71,9 @@
                 },
                 "RENAME_RAW_DATA_FILES": {
                     "bash": "5.2.37(1)-release"
+                },
+                "SEQTK_SIZE": {
+                    "seqtk": "1.4-r122"
                 },
                 "SUMMARY_TABLE_COUNTS": {
                     "R": "stub"
@@ -175,10 +178,10 @@
                 "treesummarizedexperiment/dada2_TreeSummarizedExperiment.rds"
             ]
         ],
-        "timestamp": "2026-11-23T16:05:05.987906515",
+        "timestamp": "2026-12-08T11:29:26.943186602",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.5"
+            "nextflow": "26.10.0"
         }
     }
 }

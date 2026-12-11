@@ -29,6 +29,9 @@ include { DOWNLOAD_REFERENCE as DOWNLOAD_REFERENCE_QIIME      } from '../modules
 include { DOWNLOAD_REFERENCE as DOWNLOAD_REFERENCE_SIDLE      } from '../modules/local/download_reference/main'
 include { DOWNLOAD_REFERENCE as DOWNLOAD_REFERENCE_SIDLE_TREE } from '../modules/local/download_reference/main'
 include { RENAME_RAW_DATA_FILES         } from '../modules/local/rename_raw_data_files/main'
+include { SEQTK_SIZE                       } from '../modules/nf-core/seqtk/size/main'
+include { SEQTK_SIZE as SEQTK_SIZE_CHOPPER_IN   } from '../modules/nf-core/seqtk/size/main'
+include { SEQTK_SIZE as SEQTK_SIZE_CHOPPER_OUT  } from '../modules/nf-core/seqtk/size/main'
 include { MERGE_STATS as MERGE_STATS_CUTADAPT } from '../modules/local/merge_stats/main'
 include { SAVONT_ASV                    } from '../modules/local/savont_asv/main'
 include { SAVONT_EXPORT                 } from '../modules/local/savont_export/main'
@@ -243,12 +246,13 @@ workflow AMPLISEQ {
     //Filter empty files
     ch_reads_result =
         ch_input_reads.dump(tag:'ch_input_reads')
-            .branch { it ->
-                failed: it[0].single_end ? it[1].countFastq() < params.min_read_counts : it[1][0].countFastq() < params.min_read_counts || it[1][1].countFastq() < params.min_read_counts
+            .join( SEQTK_SIZE ( ch_input_reads ).size )
+            .branch { _meta, _reads, size ->
+                failed: size.readLines()*.tokenize('\t')*.first()*.toLong().min() < params.min_read_counts
                 passed: true }
-    ch_reads = ch_reads_result.passed
+    ch_reads = ch_reads_result.passed.map { meta, reads, _size -> [ meta, reads ] }
     ch_reads_result.failed
-        .map { meta, _reads -> [ meta.id ] }
+        .map { meta, _reads, _size -> [ meta.id ] }
         .collect()
         .subscribe { it ->
             def samples = it.join("\n")
@@ -512,9 +516,11 @@ workflow AMPLISEQ {
         CHOPPER ( ch_reads_trimming, [] )
 
         // Count reads of input and output files
-        ch_stats_chopper = ch_reads_trimming
-            .map { meta, fastq -> [meta.id, fastq.countFastq()] }
-            .join( CHOPPER.out.fastq.map { meta, fastq -> [meta.id, fastq.countFastq()]}, by: 0 )
+        SEQTK_SIZE_CHOPPER_IN ( ch_reads_trimming )
+        SEQTK_SIZE_CHOPPER_OUT ( CHOPPER.out.fastq )
+        ch_stats_chopper = SEQTK_SIZE_CHOPPER_IN.out.size
+            .map { meta, size -> [meta.id, size.readLines()[0].tokenize('\t')[0]] }
+            .join( SEQTK_SIZE_CHOPPER_OUT.out.size.map { meta, size -> [meta.id, size.readLines()[0].tokenize('\t')[0]] }, by: 0 )
             .collectFile(keepHeader: true, skip: 1, sort: true, cache: true) { sample, read_counts_in, read_counts_out ->
                 ["chopper_readcounts.tsv", "sample\tchopper_input\tchopper_output\n${sample}\t${read_counts_in}\t${read_counts_out}\n"] }
         ch_stats = ch_stats_chopper
@@ -522,13 +528,15 @@ workflow AMPLISEQ {
         // Filter samples for sufficient reads
         ch_reads_trimming_check =
             CHOPPER.out.fastq
-                .branch { it ->
-                    failed: it[1].countFastq() < params.min_read_counts
+                .join( SEQTK_SIZE_CHOPPER_OUT.out.size )
+                .branch { _meta, _reads, size ->
+                    failed: size.readLines()[0].tokenize('\t')[0].toLong() < params.min_read_counts
                     passed: true }
         ch_reads_trimming = ch_reads_trimming_check.passed
+            .map { meta, reads, _size -> [ meta, reads ] }
             .ifEmpty { error("No sample has enough reads (>=$params.min_read_counts) after filtering with Chopper. This dataset may have too low read quality to be analysed properly. Adjust the threshold with `--min_read_counts` or the filtering with `--skip_chopper`.") }
         ch_reads_trimming_check.failed
-            .map { meta, _reads -> [ meta.id ] }
+            .map { meta, _reads, _size -> [ meta.id ] }
             .collect()
             .subscribe { it ->
                 def samples = it.join("\n")

@@ -3,7 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## nf-core/ampliseq version 3.2.0dev - [YYYY-MM-DD]
+## nf-core/ampliseq version 3.2.0 - [YYYY-MM-DD]
 
 ### `Added`
 
@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#1157](https://github.com/nf-core/ampliseq/pull/1157) - `EPANG_PLACE` requests memory according to the size of the reference tree and the rate categories of the model, never less than 50 GB. The full-size test places only archaeal ASVs, since the new bacterial tree needs more memory than it has (by @erikrikarddaniel)
 - [#1158](https://github.com/nf-core/ampliseq/pull/1158) - Count FASTQ reads with `seqtk size` instead of on the head node (by @maxulysse)
 - [#1159](https://github.com/nf-core/ampliseq/pull/1159) - The workflow reads `--dada_ref_taxonomy`, `--sintax_ref_taxonomy` and `--vsearch_lca_ref_taxonomy` once and passes the database keys to `FORMAT_TAXONOMY_SINTAX`, `FORMAT_TAXONOMY_VSEARCH_LCA`, `FORMAT_TAXRESULTS_SINTAX` and `SUMMARY_REPORT` as inputs, in preparation for the consolidation rules table; no change in behaviour (by @erikrikarddaniel)
+- [#1161](https://github.com/nf-core/ampliseq/pull/1161) - Bump version to 3.2.0 (by @d4straub)
 
 ### `Fixed`
 

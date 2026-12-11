@@ -85,7 +85,7 @@
                     "TreeSummarizedExperiment": "stub"
                 },
                 "Workflow": {
-                    "nf-core/ampliseq": "v3.2.0dev"
+                    "nf-core/ampliseq": "v3.2.0"
                 }
             },
             [

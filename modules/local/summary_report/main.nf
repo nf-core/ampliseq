@@ -55,6 +55,9 @@ process SUMMARY_REPORT  {
     path(qiime2_tax)
     val(run_qiime2)
     val(val_used_taxonomy)
+    val(dada_ref_taxonomy)
+    val(sintax_ref_taxonomy)
+    val(vsearch_lca_ref_taxonomy)
     val(qiime2_filtertaxa) // <ASV count original +1>,<ASV count filtered +2>
     path(filter_stats_tsv)
     path(barplot)
@@ -82,18 +85,22 @@ process SUMMARY_REPORT  {
     // make named R list (comma separated)
     // all non-boolean or non-numeric values must be encumbered by single quotes (')!
     // all elements must have a value, i.e. booleans also need to be set to TRUE
-    // report only the databases that feed downstream analysis: the first-listed one, or all when consolidating
-    def dada_ref_taxonomy_list   = params.dada_ref_taxonomy ? params.dada_ref_taxonomy.tokenize(',')*.trim() : []
+    // report only the databases that feed downstream analysis: the first-listed one, or all when consolidating;
+    // the DADA2 table in the report is consolidated across the databases except with a rules table, where it is the first one
+    def dada_ref_taxonomy_list   = dada_ref_taxonomy ? dada_ref_taxonomy.tokenize(',')*.trim() : []
     def dada_ref_taxonomy_winner = dada_ref_taxonomy_list ? dada_ref_taxonomy_list[0] : null
-    def dada_consolidated        = params.consolidate_taxonomies != 'first' && dada_ref_taxonomy_list.size() > 1
+    def dada_all_used            = params.consolidate_taxonomies != 'first' && dada_ref_taxonomy_list.size() > 1
+    def dada_consolidated        = dada_all_used && params.consolidate_taxonomies != 'driver'
+    def dada_titles              = dada_ref_taxonomy_list.collect { db -> params.dada_ref_databases[db]["title"] }.join('; ')
     def dada2_ref_tax_title      = dada_consolidated ?
-        "Consolidated per ASV (--consolidate_taxonomies ${params.consolidate_taxonomies}) across: " +
-            dada_ref_taxonomy_list.collect { params.dada_ref_databases[it]["title"] }.join('; ') :
+        "Consolidated per ASV (--consolidate_taxonomies ${params.consolidate_taxonomies}) across: " + dada_titles :
+        dada_all_used ? dada_titles :
         dada_ref_taxonomy_winner ? params.dada_ref_databases[dada_ref_taxonomy_winner]["title"] : null
-    def dada2_ref_tax_file       = dada_consolidated ?
+    def dada2_ref_tax_shown      = dada_all_used && !dada_consolidated ? params.dada_ref_databases[dada_ref_taxonomy_winner]["title"] : null
+    def dada2_ref_tax_file       = dada_all_used ?
         dada_ref_taxonomy_list.collect { params.dada_ref_databases[it]["file"] }.flatten().join(', ') :
         dada_ref_taxonomy_winner ? params.dada_ref_databases[dada_ref_taxonomy_winner]["file"] : null
-    def dada2_ref_tax_citation   = dada_consolidated ?
+    def dada2_ref_tax_citation   = dada_all_used ?
         dada_ref_taxonomy_list.collect { params.dada_ref_databases[it]["citation"] }.join(' | ') :
         dada_ref_taxonomy_winner ? params.dada_ref_databases[dada_ref_taxonomy_winner]["citation"] : null
     def params_list_named  = [
@@ -149,10 +156,11 @@ process SUMMARY_REPORT  {
         itsx_cutasv_summary ? "itsx_cutasv_summary='$itsx_cutasv_summary',cut_its='$params.cut_its'" : "",
         dada2_tax ? "dada2_taxonomy='$dada2_tax'" : "",
         dada2_tax && !params.dada_ref_tax_custom ? "dada2_ref_tax_title='$dada2_ref_tax_title',dada2_ref_tax_file='$dada2_ref_tax_file',dada2_ref_tax_citation='$dada2_ref_tax_citation'" : "",
+        dada2_tax && !params.dada_ref_tax_custom && dada2_ref_tax_shown ? "dada2_ref_tax_shown='$dada2_ref_tax_shown'" : "",
         cut_dada_ref_taxonomy ? "cut_dada_ref_taxonomy='$cut_dada_ref_taxonomy'" : "",
-        sintax_tax && !params.sintax_ref_tax_custom ? "sintax_taxonomy='$sintax_tax',sintax_cutoff='$params.sintax_cutoff',sintax_ref_tax_title='${params.sintax_ref_databases[params.sintax_ref_taxonomy]["title"]}',sintax_ref_tax_file='${params.sintax_ref_databases[params.sintax_ref_taxonomy]["file"]}',sintax_ref_tax_citation='${params.sintax_ref_databases[params.sintax_ref_taxonomy]["citation"]}'" : "",
+        sintax_tax && !params.sintax_ref_tax_custom ? "sintax_taxonomy='$sintax_tax',sintax_cutoff='$params.sintax_cutoff',sintax_ref_tax_title='${params.sintax_ref_databases[sintax_ref_taxonomy]["title"]}',sintax_ref_tax_file='${params.sintax_ref_databases[sintax_ref_taxonomy]["file"]}',sintax_ref_tax_citation='${params.sintax_ref_databases[sintax_ref_taxonomy]["citation"]}'" : "",
         sintax_tax && params.sintax_ref_tax_custom ? "sintax_taxonomy='$sintax_tax',sintax_cutoff='$params.sintax_cutoff',sintax_ref_tax_title='User-supplied reference database',sintax_ref_tax_file='${params.sintax_ref_tax_custom}',sintax_ref_tax_citation='Not specified'" : "",
-        vsearch_lca_tax && params.vsearch_lca_ref_taxonomy ? "vsearch_lca_taxonomy='$vsearch_lca_tax',vsearch_lca_ref_tax_title='${params.vsearch_lca_ref_databases[params.vsearch_lca_ref_taxonomy]["title"]}',vsearch_lca_ref_tax_file='${params.vsearch_lca_ref_databases[params.vsearch_lca_ref_taxonomy]["file"]}',vsearch_lca_ref_tax_citation='${params.vsearch_lca_ref_databases[params.vsearch_lca_ref_taxonomy]["citation"]}'" : "",
+        vsearch_lca_tax && vsearch_lca_ref_taxonomy ? "vsearch_lca_taxonomy='$vsearch_lca_tax',vsearch_lca_ref_tax_title='${params.vsearch_lca_ref_databases[vsearch_lca_ref_taxonomy]["title"]}',vsearch_lca_ref_tax_file='${params.vsearch_lca_ref_databases[vsearch_lca_ref_taxonomy]["file"]}',vsearch_lca_ref_tax_citation='${params.vsearch_lca_ref_databases[vsearch_lca_ref_taxonomy]["citation"]}'" : "",
         vsearch_lca_tax && params.vsearch_lca_ref_tax_custom ? "vsearch_lca_taxonomy='$vsearch_lca_tax',vsearch_lca_ref_tax_title='User-supplied reference database',vsearch_lca_ref_tax_file='${params.vsearch_lca_ref_tax_custom}',vsearch_lca_ref_tax_citation='Not specified'" : "",
         consolidated_tax ? "consolidated_taxonomy='$consolidated_tax'" : "",
         kraken2_tax ? "kraken2_taxonomy='$kraken2_tax',kraken2_confidence='$params.kraken2_confidence'" : "",
@@ -196,5 +204,15 @@ process SUMMARY_REPORT  {
         paste0("    rmarkdown: ", packageVersion("rmarkdown")),
         paste0("    knitr: ", packageVersion("knitr")) ),
         "versions.yml")
+    """
+
+    stub:
+    """
+    touch summary_report.html
+
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        rmarkdown: stub
+    END_VERSIONS
     """
 }

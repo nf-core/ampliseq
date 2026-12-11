@@ -1,0 +1,54 @@
+nextflow_pipeline {
+
+    name "Test pipeline (stub)"
+    script "../main.nf"
+    tag "stub"
+    profile "test_consolidate_driver"
+
+    test("-profile test_consolidate_driver -stub") {
+
+        when {
+            // Absolute path: Nextflow runs in the test's own directory, not the pipeline root.
+            options "-stub -c ${projectDir}/conf/test_stub_limits.config"
+            params {
+                outdir = "$outputDir"
+                ref_taxonomy_storage = "$outputDir/ref-storage"
+                consolidation_rules = {
+                    def rules = File.createTempFile("rules", ".csv")
+                    // as saved by a spreadsheet: BOM, quoted fields, CRLF
+                    rules.text = [
+                        "\uFEFF\"driver\",\"rank\",\"taxon\",\"target\"",
+                        "\"unite-fungi=8.3\",\"Phylum\",\"Ascomycota\",\"unite-fungi=8.2\"",
+                        "unite-fungi=8.3,Phylum,Basidiomycota,SINTAX:unite-fungi=8.2",
+                        "unite-fungi=8.3,,,VSEARCH-LCA:unite-fungi=8.2",
+                        ""
+                    ].join("\r\n")
+                    rules.absolutePath
+                }()
+            }
+        }
+
+        then {
+            // stable_path: All files + folders in ${params.outdir}/ with a stable path and file name
+            def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
+
+            assert workflow.success
+            assertAll(
+                { assert snapshot(
+                    // Number of tasks that completed successfully
+                    workflow.trace.succeeded().size(),
+                    // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
+                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_ampliseq_software_mqc_versions.yml"),
+                    // All stable path name, with a relative path
+                    stable_path
+                ).match() },
+                // the table decides which databases run: the driver and the first target of DADA2, one SINTAX and one VSEARCH-LCA
+                { assert path("$outputDir/consolidated_taxonomy/ASV_tax.consolidated_across_classifiers.driver.tsv").exists() },
+                { assert path("$outputDir/consolidated_taxonomy/ASV_tax.consolidated_across_classifiers.driver.rule_counts.tsv").exists() },
+                { assert path("$outputDir/dada2/ASV_tax.unite-fungi_8_3.tsv").exists() },
+                { assert path("$outputDir/dada2/ASV_tax.unite-fungi_8_2.tsv").exists() },
+                { assert !path("$outputDir/dada2/ASV_tax.consolidated.driver.tsv").exists() }
+            )
+        }
+    }
+}

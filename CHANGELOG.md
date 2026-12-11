@@ -3,6 +3,42 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## nf-core/ampliseq version 3.2.0 - [YYYY-MM-DD]
+
+### `Added`
+
+- [#1142](https://github.com/nf-core/ampliseq/pull/1142) - Added `stub:` sections to all local modules and stub tests for 13 test profiles, so `-stub-run` exercises the pipeline and its process set and output layout are verified without running any analysis (by @d4straub)
+- [#1157](https://github.com/nf-core/ampliseq/pull/1157) - Add the SBDI-GTDB release R11-RS232-2 as `sbdi-gtdb=R11-RS232-2`, which is also what the unversioned `sbdi-gtdb` selects, for `--dada_ref_taxonomy` and `--sintax_ref_taxonomy`, and make it the default of `--dada_ref_taxonomy`. Its phylogenetic placement references use the model that RAxML-NG fitted to each tree (by @erikrikarddaniel)
+- [#1160](https://github.com/nf-core/ampliseq/pull/1160) - Add `--consolidate_taxonomies driver` with `--consolidation_rules`, a rules table (a preset name or a CSV with the columns `driver,rank,taxon,target`) that hands ASVs to other databases or classifiers depending on the driver's own classification, and the preset `ssu_rrna`. The table also decides which DADA2, SINTAX and VSEARCH-LCA databases run, and the number of ASVs per rule is published as `consolidated_taxonomy/*.rule_counts.tsv`. Experimental (by @erikrikarddaniel)
+
+### `Changed`
+
+- [#1141](https://github.com/nf-core/ampliseq/pull/1141) - Change version to 3.2.0dev (by @d4straub)
+- [#1153](https://github.com/nf-core/ampliseq/pull/1153) - `--consolidate_taxonomies most-specific` and `score` are now documented as experimental, since the methods have not been benchmarked (by @erikrikarddaniel)
+- [#1157](https://github.com/nf-core/ampliseq/pull/1157) - `EPANG_PLACE` requests memory according to the size of the reference tree and the rate categories of the model, never less than 50 GB. The full-size test places only archaeal ASVs, since the new bacterial tree needs more memory than it has (by @erikrikarddaniel)
+- [#1158](https://github.com/nf-core/ampliseq/pull/1158) - Count FASTQ reads with `seqtk size` instead of on the head node (by @maxulysse)
+- [#1159](https://github.com/nf-core/ampliseq/pull/1159) - The workflow reads `--dada_ref_taxonomy`, `--sintax_ref_taxonomy` and `--vsearch_lca_ref_taxonomy` once and passes the database keys to `FORMAT_TAXONOMY_SINTAX`, `FORMAT_TAXONOMY_VSEARCH_LCA`, `FORMAT_TAXRESULTS_SINTAX` and `SUMMARY_REPORT` as inputs, in preparation for the consolidation rules table; no change in behaviour (by @erikrikarddaniel)
+- [#1161](https://github.com/nf-core/ampliseq/pull/1161) - Bump version to 3.2.0 (by @d4straub)
+
+### `Fixed`
+
+- [#1143](https://github.com/nf-core/ampliseq/pull/1143) - SINTAX with UNITE 9.0 and 10.0 (`unite-fungi`, `unite-alleuk` and their `=9.0` and `=10.0` versions) no longer splits the species epithet off as the SH; the SH is only split off when the species label ends in one. Fixes [#1139](https://github.com/nf-core/ampliseq/issues/1139) (by @stev004)
+- [#1149](https://github.com/nf-core/ampliseq/pull/1149) - Update the nf-core template to 4.2.2; this updates `fastqc` to 0.13.0, `nf-schema` to 2.7.3 and `nft-utils` to 1.2.1, and regenerates the container configs, and the RO-Crate metadata (by @d4straub)
+- [#1150](https://github.com/nf-core/ampliseq/pull/1150) - Remove duplicate `Make a cache directory for the container images` and `count_initial` steps in `.github/workflows/download_pipeline.yml` that introduced a duplicate step id and kept the download workflow from running (by @d4straub)
+- [#1151](https://github.com/nf-core/ampliseq/pull/1151) - DECONTAM no longer fails when control samples are missing from the abundance table (filtered out earlier in the pipeline), and stops with an actionable message when no usable decontamination input is left, when `--decontam notcontaminant` has no negative control sample, or when the selected method requires an input that is missing, instead of removing nothing silently; DADA2_MERGE no longer over-strips the `_1` suffix from single-end sample names ending in `_1` (e.g. `sampleID_1`), so abundance-table and metadata sample names match (reported by @johnne, fixed by @d4straub)
+- [#1152](https://github.com/nf-core/ampliseq/pull/1152) - `--consolidate_taxonomies most-specific` and `score` no longer count PR2 placeholder names (`Genus_sp.`, `Order_X`, `Order_XX` etc.) as resolved ranks, which made PR2 win many bacterial ASVs over databases with real names at those ranks. Fixes [#1147](https://github.com/nf-core/ampliseq/issues/1147) (by @erikrikarddaniel)
+- [#1154](https://github.com/nf-core/ampliseq/pull/1154) - DADA2 `assignTaxonomy` returns wrong taxa without an error for references with more than 65,535 distinct headers ([benjjneb/dada2#2222](https://github.com/benjjneb/dada2/issues/2222)). For pre-configured databases above that limit, `gtdb=R11-RS232`, `gtdb=R10-RS226`, `sbdi-gtdb=R11-RS232-1` and `coidb`, the `assignTaxonomy` headers now end at genus, and species come only from `addSpecies` (`Species_exact`). A `--dada_ref_tax_custom` file above the limit stops the pipeline. Reported in [#1148](https://github.com/nf-core/ampliseq/issues/1148) (by @erikrikarddaniel)
+- [#1155](https://github.com/nf-core/ampliseq/pull/1155) - Correct the metadata of the `sbdi-gtdb=R11-RS232-1` entry (also the default `sbdi-gtdb`) in `--dada_ref_taxonomy` and `--sintax_ref_taxonomy`: the title said R10-RS232-1, and the citation and `dbversion` pointed to a different figshare version than the R11 files (now version 11, `doi: 10.17044/scilifelab.14869077.v11`). The title of `sbdi-gtdb=R06-RS202-3` said R06-RS202-1. Part of [#1148](https://github.com/nf-core/ampliseq/issues/1148) (reported by @pragermh)
+- [#1160](https://github.com/nf-core/ampliseq/pull/1160) - The proposed methods section of the summary report names the VSEARCH-LCA database and its citation instead of "a user provided reference database" (by @erikrikarddaniel)
+
+### `Dependencies`
+
+| software | previously | now    |
+| -------- | ---------- | ------ |
+| fastqc   | 0.12.1     | 0.13.0 |
+
+### `Removed`
+
 ## nf-core/ampliseq version 3.1.0 - [2026-10-28]
 
 ### `Added`

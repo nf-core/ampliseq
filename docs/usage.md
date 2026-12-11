@@ -187,6 +187,11 @@ Furthermore, Decontam tests two hypothesis, whether features [_are_ contaminants
 
 By default, the information of contaminants or non-contaminants are not further used. However, contaminants are removed with `--decontam decotaminate` from subsequent analysis or only non-contaminants are retained with `--decontam notcontaminant`.
 
+Decontamination requires usable input.
+The sample sheet must supply at least one negative control sample (column `control` with value `control`) or at least one DNA quantitation value (column `quant_reading`). Samples removed before decontamination, for example by `--min_read_counts`, no longer count.
+Decontamination stops with an error when neither input is available, including with `--decontam none`. When a `control` column is present but no sample is marked `control`, it also stops for methods that can use controls (`auto`, `prevalence`, `combined`, `minimum`, `either`, `both`); `frequency` ignores controls and remains valid.
+The selected method also determines the required input: `frequency` requires `quant_reading` values, `prevalence` requires control samples, and `combined`, `minimum`, `either` and `both` require both. `--decontam notcontaminant` requires control samples.
+
 ### Taxonomic classification
 
 Taxonomic classification of ASVs can be performed with tools DADA2, SINTAX, Kraken2, QIIME2, or VSEARCH. Multiple taxonomic reference databases are pre-configured for those tools, but user supplied databases are also supported for some tools. Alternatively (or in addition), phylogenetic placement can be used to extract taxonomic classifications.
@@ -237,6 +242,33 @@ Parameter guidance is given in [nf-core/ampliseq website parameter documentation
 > The MIDORI2 databases (`midori2-co1`) are downloaded as zip archives of 0.4 to 0.6 GB that hold the files for all genes, from which the CO1 file is extracted.
 > Using `--ref_taxonomy_storage` avoids downloading them for every run.
 
+#### Species in large DADA2 reference databases
+
+DADA2's `assignTaxonomy` returns wrong taxa without an error for a reference with more than 65,535 distinct headers ([benjjneb/dada2#2222](https://github.com/benjjneb/dada2/issues/2222)).
+A database with the species in every header has one distinct header per species.
+For a pre-configured database above that limit, the pipeline ends the `assignTaxonomy` headers at genus and records this in `dada2/ref_taxonomy.*.txt`.
+This currently applies to `gtdb` (`gtdb=R11-RS232`, `gtdb=R10-RS226`), `sbdi-gtdb` (`sbdi-gtdb=R11-RS232-2`, `sbdi-gtdb=R11-RS232-1`) and `coidb`.
+Species are then assigned only by exact matches with `addSpecies`, in the column `Species_exact`, and there is no `Species` column from `assignTaxonomy`.
+With `--skip_dada_addspecies`, these databases assign no species.
+A database given with `--dada_ref_tax_custom` that has more than 65,535 distinct headers stops the pipeline with an error.
+End its headers at genus and give the species with `--dada_ref_tax_custom_sp`.
+
+The limit is specific to DADA2.
+To get species without exact matches from these databases, classify with SINTAX instead (`--sintax_ref_taxonomy`).
+
+With `--cut_dada_ref_taxonomy`, the headers are cut at genus before the reference is trimmed to the amplicon.
+If you expect the trimmed reference to be below the limit, you can keep the species with a custom config that raises the limit for `FORMAT_TAXONOMY` only:
+
+```groovy
+process {
+    withName: FORMAT_TAXONOMY {
+        ext.max_taxonomy_strings = 1000000
+    }
+}
+```
+
+`DADA2_TAXONOMY` still counts the headers of the trimmed reference and stops the pipeline if they are above the limit.
+
 #### Multiple DADA2 reference databases
 
 [`--dada_ref_taxonomy`](https://nf-co.re/ampliseq/parameters#dada_ref_taxonomy) accepts a comma-separated list of database keys (e.g. `gtdb,silva`) to run DADA2 classification against several databases at once.
@@ -249,6 +281,15 @@ Bootstrap values of 1 in several databases give `score` no basis for choosing, a
 A database that lacks a group can still give high bootstrap values for it, e.g. a bacterial database classifying chloroplast 16S sequences.
 `score` compares DADA2 results only.
 
+> [!WARNING]
+> Consolidation with `--consolidate_taxonomies most-specific` or `score` is experimental, also across classifiers.
+> The same goes for [consolidation with a rules table](#consolidation-with-a-rules-table).
+> The methods have not been benchmarked, and a consolidated taxonomy is not necessarily more accurate than that of a single database.
+> Check the result against the tables of the individual databases and classifiers, which are always published.
+
+Databases whose `assignTaxonomy` headers were cut at genus (see [Species in large DADA2 reference databases](#species-in-large-dada2-reference-databases)) never reach species in `assignTaxonomy`, and species from `addSpecies` (`Species_exact`) are not counted in the comparison.
+`most-specific` therefore favours databases that still assign species with `assignTaxonomy`, e.g. SILVA over GTDB, whatever the order in `--dada_ref_taxonomy`.
+
 **Rank vocabulary across databases**
 
 - Most databases use `Domain` or `Kingdom` followed by `Phylum,Class,Order,Family,Genus,Species`.
@@ -258,6 +299,10 @@ A database that lacks a group can still give high bootstrap values for it, e.g. 
 - `Supergroup`/`Subdivision` have no counterpart in the standard levels and are dropped from the consolidated table. Each database's own unmodified table is still published under `dada2/`, so nothing is lost.
 - `most-specific` scores a database by how many of these levels it resolved, so a database with more intermediate rank names doesn't win purely by having more columns. A `Domain`/`Kingdom` pair counts once, as does a `Division`/`Phylum` pair.
 - This mapping isn't perfect everywhere in PR2 -- e.g. Metazoa's phylum-level names sit in `Class`, one level below `Division` -- but matches PR2's primary use case (protists, whose phylum-equivalent groups are in `Division`).
+- PR2 fills ranks it has no taxon for with the parent's name plus `_X`, `_XX` etc. (e.g. `Proteobacteria_X`), and many species with `Genus_sp.`.
+  Such placeholder names do not count as resolved ranks in `most-specific` or `score`, but are kept in the consolidated table.
+- Both methods compare how deep each database resolved an ASV, not the names it used.
+  Databases with different nomenclatures, e.g. PR2's `Proteobacteria` and GTDB's `Pseudomonadota`, can therefore split one group over two names in the consolidated table.
 
 #### Consolidation across classifiers
 
@@ -278,6 +323,61 @@ The `confidence` column of the table consolidated across classifiers is empty, b
 The per-rank `*_confidence` columns are DADA2 bootstraps and are empty for ASVs won by another classifier.
 `score` is not available across classifiers, because confidence values are not comparable between methods and VSEARCH-LCA reports none.
 With `score`, SINTAX and VSEARCH-LCA results are left out of the consolidation, and the pipeline prints a warning.
+
+##### Consolidation with a rules table
+
+A reference database can give a confident result for a group it does not cover, e.g. a bacterial database classifying a chloroplast sequence, and each database is classified on its own, with its own minimum bootstrap or cutoff.
+With `--consolidate_taxonomies driver`, one database or classifier, the driver, classifies every ASV, and a rules table says which other database or classifier takes over for which taxa of the driver.
+That way each ASV is classified by a database that suits it, e.g. SILVA finds the chloroplast sequences and passes them to PR2, and SBDI-GTDB classifies the bacteria and archaea that are not organelles.
+The table is given with [`--consolidation_rules`](https://nf-co.re/ampliseq/parameters#consolidation_rules), the name of a preset or the path to a CSV file with the header `driver,rank,taxon,target`.
+The table also decides which databases and classifiers run, so do not set `--dada_ref_taxonomy`, `--sintax_ref_taxonomy` and `--vsearch_lca_ref_taxonomy`.
+The default `--dada_ref_taxonomy` (SBDI-GTDB) is ignored in this mode and does not need to be changed.
+The pipeline stops if one of the three parameters is given and names other databases than the table, e.g. `--dada_ref_taxonomy` on the command line with a database that the table does not use.
+`--dada_ref_taxonomy` has a default, so only a value on the command line is checked against the table.
+A value from a profile, parameter file or configuration file is ignored without a warning.
+
+> [!WARNING]
+> Consolidation with `--consolidate_taxonomies driver` is experimental.
+> It has not been benchmarked, and a consolidated taxonomy is not necessarily more accurate than that of a single database.
+> Check the result against the tables of the individual databases and classifiers, which are always published.
+
+###### Presets
+
+`--consolidation_rules ssu_rrna` is the only preset (`assets/consolidation_rules/ssu_rrna.csv`).
+It uses SILVA 138.2 as the driver, and its databases cover the small subunit rRNA gene of bacteria and archaea (16S) and of eukaryotes (18S).
+It has not been tested on any amplicon region.
+Chloroplast sequences go to PR2 5.1.0 (the PR2 name of a plastid is e.g. `Eukaryota:plas`), and mitochondrial sequences stay with SILVA, which has them as a bacterial family.
+PR2 holds partial-length sequences, so it can classify some regions less well than SILVA does.
+Sequences that SILVA classifies as Bacteria or Archaea, and that are not organelles, go to SBDI-GTDB R11-RS232-2, and eukaryotes go to PR2 5.1.0.
+The database versions are pinned, so the result does not change with the default database.
+The taxa of the preset exist at those ranks in SILVA 138.2, where `Chloroplast` is an order and `Mitochondria` a family.
+If you have a table that worked well for your amplicons, please share it in an issue or a pull request, so that it can become a preset.
+
+###### Your own table
+
+This example shows the notation for the three classifiers:
+
+```csv
+driver,rank,taxon,target
+unite-fungi=8.3,Phylum,Ascomycota,DADA2:unite-fungi=8.2
+unite-fungi=8.3,Phylum,Basidiomycota,SINTAX:unite-fungi=8.2
+unite-fungi=8.3,,,VSEARCH-LCA:unite-fungi=8.2
+```
+
+In this table, ASVs that `unite-fungi=8.3` classifies in the phylum Ascomycota get the taxonomy of the DADA2 `unite-fungi=8.2` classification.
+ASVs classified in the phylum Basidiomycota get the taxonomy of the SINTAX `unite-fungi=8.2` classification.
+All remaining ASVs get the taxonomy of the VSEARCH-LCA `unite-fungi=8.2` classification, because the last row has no `rank` and `taxon`.
+
+- The driver and each target is `CLASSIFIER:database` with the classifier `DADA2`, `SINTAX` or `VSEARCH-LCA`, e.g. `SINTAX:unite-fungi=8.2`.
+  Only DADA2 can be used with several databases, so a bare name, e.g. `unite-fungi=8.3`, is a DADA2 `assignTaxonomy` database.
+- Every row has the same driver, and at least one database is a DADA2 database. Only one SINTAX and one VSEARCH-LCA database can be used.
+- For each ASV the rows are tried from the top, and the first row whose `rank` in the driver's result equals `taxon` applies. The ASV then takes the classification of `target`.
+- A row with an empty `rank` and `taxon` applies to every ASV that no earlier row matched, so it goes last.
+- A row whose target is the driver keeps the driver's classification, which stops later rows from applying to those ASVs.
+- An ASV that the target leaves unclassified, or that no row matches, keeps the driver's classification.
+  Unclassified means no rank at all, not counting placeholder names such as `Genus_sp.`.
+- `rank` is one of the taxonomic levels of the driver's database, and `rank` and `taxon` must be spelled exactly as in that database.
+- The pipeline prints a warning for rows that no ASV matched, which often means a misspelled taxon.
 
 ### Multiple region analysis with Sidle
 
@@ -440,7 +540,12 @@ This is not run by default since it takes quite a lot of resources.
 If you want to enable this, set `--run_pplace`.
 
 > [!NOTE]
-> Since phylogenetic placement requires a lot of memory when the reference phylogeny is large, we have set the minimum memory for two processes to 60 GiB in order to work with the GTDB bacterial tree. If your tree is smaller, the setting can be lowered for the `EPANG_PLACE` and `GAPPA_ASSIGN` processes, see [resource requests](#resource-requests) below.
+> Phylogenetic placement requires a lot of memory when the reference phylogeny is large.
+> `EPANG_PLACE` requests memory according to the size of the reference tree and the number of rate categories in the model, and never less than 50 GB.
+> The bacterial tree of the default `sbdi-gtdb=R11-RS232-2` makes it request about 175 GB.
+> If your machines have less memory, `--dada_ref_taxonomy sbdi-gtdb=R11-RS232-1` requests about 65 GB.
+> The calculation is calibrated on 16S rRNA gene alignments, so protein or much longer alignments may need more than is requested.
+> Requests can be changed, see [resource requests](#resource-requests) below.
 
 ### Updating the pipeline
 

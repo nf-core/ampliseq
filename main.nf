@@ -18,6 +18,7 @@
 include { AMPLISEQ                } from './workflows/ampliseq'
 include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_ampliseq_pipeline'
 include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_ampliseq_pipeline'
+include { referenceTaxonomies     } from './subworkflows/local/utils_nfcore_ampliseq_pipeline'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -41,6 +42,9 @@ workflow NFCORE_AMPLISEQ {
     ch_expected_abundances // channel: [ path(expected_abundances) ] or empty
     ch_expected_profile    // channel: [ path(expected_profile) ] or empty
     ch_metadata_category   // channel: tokenized metadata_category, or empty
+    dada_ref_taxonomy        // string: DADA2 database key(s), comma-separated
+    sintax_ref_taxonomy      // string: SINTAX database key, or null
+    vsearch_lca_ref_taxonomy // string: VSEARCH-LCA database key, or null
 
     main:
 
@@ -63,6 +67,9 @@ workflow NFCORE_AMPLISEQ {
         ch_expected_abundances,
         ch_expected_profile,
         ch_metadata_category,
+        dada_ref_taxonomy,
+        sintax_ref_taxonomy,
+        vsearch_lca_ref_taxonomy,
     )
     emit:
     multiqc_report = AMPLISEQ.out.multiqc_report // channel: /path/to/multiqc_report.html
@@ -130,13 +137,14 @@ params {
     orf_start: Integer = 1
     orf_end: Integer?
     stop_codons: String = 'TAA,TAG'
-    dada_ref_taxonomy: String = 'sbdi-gtdb=R11-RS232-1'
+    dada_ref_taxonomy: String = 'sbdi-gtdb=R11-RS232-2'
     dada_ref_tax_custom: Path?
     dada_ref_tax_custom_sp: Path?
     dada_min_boot: Integer = 50
     dada_assign_taxlevels: String?
     cut_dada_ref_taxonomy: Boolean
     consolidate_taxonomies: String = 'first'
+    consolidation_rules: String?
     dada_addspecies_allowmultiple: Boolean
     dada_taxonomy_rc: Boolean
     dada_assign_chunksize: Integer?
@@ -275,6 +283,7 @@ workflow {
     //
     // WORKFLOW: Run main workflow
     //
+    def reference_taxonomies = referenceTaxonomies()
     NFCORE_AMPLISEQ (
         PIPELINE_INITIALISATION.out.metadata,
         PIPELINE_INITIALISATION.out.report_template,
@@ -286,6 +295,9 @@ workflow {
         PIPELINE_INITIALISATION.out.expected_abundances,
         PIPELINE_INITIALISATION.out.expected_profile,
         PIPELINE_INITIALISATION.out.metadata_category,
+        reference_taxonomies.dada,
+        reference_taxonomies.sintax,
+        reference_taxonomies.vsearch_lca,
     )
 
     //

@@ -27,6 +27,9 @@ input:
   - taxlevels_input:
       type: string
       description: Comma-separated taxonomic rank names, empty to use the database's own
+  - sintax_ref_taxonomy:
+      type: string
+      description: Key of the database in `--sintax_ref_taxonomy`, empty with a custom database
 output:
   tsv:
     - outfile:

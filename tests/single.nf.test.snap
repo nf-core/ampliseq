@@ -1,6 +1,7 @@
 {
     "-profile test_single": {
         "content": [
+            56,
             {
                 "BARRNAP": {
                     "barrnap": 0.9
@@ -43,13 +44,13 @@
                 },
                 "DADA2_QUALITY1": {
                     "R": "4.5.2",
-                    "dada2": "1.38.0",
-                    "ShortRead": "1.68.0"
+                    "ShortRead": "1.68.0",
+                    "dada2": "1.38.0"
                 },
                 "DADA2_QUALITY2": {
                     "R": "4.5.2",
-                    "dada2": "1.38.0",
-                    "ShortRead": "1.68.0"
+                    "ShortRead": "1.68.0",
+                    "dada2": "1.38.0"
                 },
                 "DADA2_RMCHIMERA": {
                     "R": "4.5.2",
@@ -71,7 +72,7 @@
                     "duckdb": "1.5.5"
                 },
                 "FASTQC": {
-                    "fastqc": "0.12.1"
+                    "fastqc": "0.13.0"
                 },
                 "FORMAT_TAXONOMY": {
                     "bash": "5.2.37(1)-release",
@@ -87,6 +88,9 @@
                 "RENAME_RAW_DATA_FILES": {
                     "bash": "5.2.37(1)-release"
                 },
+                "SEQTK_SIZE": {
+                    "seqtk": "1.4-r122"
+                },
                 "SUMMARY_TABLE_COUNTS": {
                     "R": "4.3.1",
                     "r-dplyr": "1.1.4"
@@ -100,7 +104,7 @@
                     "TreeSummarizedExperiment": "2.10.0"
                 },
                 "Workflow": {
-                    "nf-core/ampliseq": "v3.1.0"
+                    "nf-core/ampliseq": "v3.2.0"
                 }
             },
             [
@@ -274,19 +278,19 @@
             "rrna.mito.gff:md5,df19e1b84ba6f691d20c72b397c88abf",
             "cutadapt_summary.tsv:md5,cde6a72b1f0daccb7b69727834fbb9e5",
             "ASV_seqs.fasta:md5,cdf666b1d9a0f1555562ec8d88238785",
-            "ASV_table.tsv:md5,eeb1f5926e81093e17064a3270c37318",
+            "ASV_table.tsv:md5,d52eab2e2afbd7944c2c9edb02e24930",
             "ref_taxonomy.rdp_18.txt:md5,47e0a8ebcc2059bfeb879381e791fabd",
             "DADA2_stats.tsv:md5,25ab6c6d213de82e6e6d40e6c4c1ad6f",
-            "DADA2_table.tsv:md5,82951f7be54adae8290e8fff951a7ae9",
+            "DADA2_table.tsv:md5,84c426bfbec782a8a6d30ebb9331eee3",
             "Samplesheet_v3.tsv:md5,e03352e42a97a6078b30ec3fcec362a4",
-            "multiqc_fastqc.txt:md5,75d0463a8b94a5dec14c3fb5b82169cd",
+            "multiqc_fastqc.txt:md5,12d44b1f2405a40680d51f9ad6862bf2",
             "multiqc_general_stats.txt:md5,1662178e2c1ac6cb0880f95c1746ce81",
             "multiqc_cutadapt.txt:md5,0adee517528dc17cb0c9dfdc9858dc2c"
         ],
-        "timestamp": "2026-09-25T16:53:23.049692055",
+        "timestamp": "2026-11-25T11:05:05.815142913",
         "meta": {
-            "nf-test": "0.9.4",
-            "nextflow": "26.04.6"
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
         }
     }
 }

@@ -39,7 +39,7 @@
                     },
                     "fastqc": {
                         "branch": "master",
-                        "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+                        "git_sha": "18eb358065b06f2d3419e37383b002fe7db3da02",
                         "installed_by": ["modules"]
                     },
                     "gappa/examineassign": {
@@ -117,6 +117,11 @@
                     "porechop/abi": {
                         "branch": "master",
                         "git_sha": "4aceeffaed1eaa12c0e198b166f898e91e4e781d",
+                        "installed_by": ["modules"]
+                    },
+                    "seqtk/size": {
+                        "branch": "master",
+                        "git_sha": "650344f7fa739f0ae1988525d52e20cac2afa025",
                         "installed_by": ["modules"]
                     },
                     "seqtk/subseq": {

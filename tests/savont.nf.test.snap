@@ -23,6 +23,7 @@
     },
     "-profile test_savont": {
         "content": [
+            91,
             {
                 "BARRNAP": {
                     "barrnap": 0.9
@@ -67,15 +68,15 @@
                     "duckdb": "1.5.5"
                 },
                 "FASTQC": {
-                    "fastqc": "0.12.1"
+                    "fastqc": "0.13.0"
                 },
                 "FILTER_LEN_ASV": {
-                    "R": "4.0.3",
-                    "Biostrings": "2.58.0"
+                    "Biostrings": "2.58.0",
+                    "R": "4.0.3"
                 },
                 "FILTER_STATS": {
-                    "python": "3.9.1",
-                    "pandas": "1.1.5"
+                    "pandas": "1.1.5",
+                    "python": "3.9.1"
                 },
                 "FORMAT_TAXONOMY": {
                     "bash": "5.2.37(1)-release",
@@ -139,6 +140,15 @@
                 "SAVONT_EXPORT": {
                     "savont": "0.8.0"
                 },
+                "SEQTK_SIZE": {
+                    "seqtk": "1.4-r122"
+                },
+                "SEQTK_SIZE_CHOPPER_IN": {
+                    "seqtk": "1.4-r122"
+                },
+                "SEQTK_SIZE_CHOPPER_OUT": {
+                    "seqtk": "1.4-r122"
+                },
                 "SUMMARY_TABLE_TAXONOMY": {
                     "R": "4.3.1",
                     "r-dplyr": "1.1.4"
@@ -151,7 +161,7 @@
                     "vsearch": "2.31.0"
                 },
                 "Workflow": {
-                    "nf-core/ampliseq": "v3.1.0"
+                    "nf-core/ampliseq": "v3.2.0"
                 }
             },
             [

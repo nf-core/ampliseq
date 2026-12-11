@@ -28,6 +28,7 @@ nextflow_process {
                 input[2] = "DADA2:dbA,DADA2:dbB"
                 input[3] = "Kingdom,Phylum"
                 input[4] = "consolidated.tsv"
+                input[5] = []
                 """
             }
         }
@@ -44,6 +45,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("a rank holding only F is kept as text") {
 
@@ -66,6 +68,7 @@ nextflow_process {
                 input[2] = "DADA2:dbA,DADA2:dbB"
                 input[3] = "Kingdom,Family"
                 input[4] = "consolidated.tsv"
+                input[5] = []
                 """
             }
         }
@@ -81,6 +84,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("BOLD_bin does not count as a rank") {
 
@@ -103,6 +107,7 @@ nextflow_process {
                 input[2] = "DADA2:dbA,DADA2:dbB"
                 input[3] = "Kingdom,Phylum,BOLD_bin"
                 input[4] = "consolidated.tsv"
+                input[5] = []
                 """
             }
         }
@@ -117,6 +122,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("score: a genus assignment more confident at family wins over a family assignment") {
 
@@ -139,6 +145,7 @@ nextflow_process {
                 input[2] = "DADA2:dbB,DADA2:dbA"
                 input[3] = "Kingdom,Phylum,Family,Genus"
                 input[4] = "consolidated.tsv"
+                input[5] = []
                 """
             }
         }
@@ -154,6 +161,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("score: a family assignment more confident at family wins over a genus assignment") {
 
@@ -176,6 +184,7 @@ nextflow_process {
                 input[2] = "DADA2:dbA,DADA2:dbB"
                 input[3] = "Kingdom,Phylum,Family,Genus"
                 input[4] = "consolidated.tsv"
+                input[5] = []
                 """
             }
         }
@@ -190,6 +199,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("score: databases tied at a shared rank are compared again at their next shared rank") {
 
@@ -213,6 +223,7 @@ nextflow_process {
                 input[2] = "DADA2:dbA,DADA2:dbB,DADA2:dbC"
                 input[3] = "Kingdom,Phylum,Family,Genus"
                 input[4] = "consolidated.tsv"
+                input[5] = []
                 """
             }
         }
@@ -228,6 +239,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("score: a deeper rank without bootstrap breaks a tie") {
 
@@ -250,6 +262,7 @@ nextflow_process {
                 input[2] = "DADA2:dbB,DADA2:dbA"
                 input[3] = "Kingdom,Genus,Species"
                 input[4] = "consolidated.tsv"
+                input[5] = []
                 """
             }
         }
@@ -265,6 +278,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("most-specific: the table with the deepest rank wins per ASV, whichever classifier made it") {
 
@@ -286,6 +300,7 @@ nextflow_process {
                 input[2] = "DADA2:silva,SINTAX:silva"
                 input[3] = "Kingdom,Phylum,Family,Genus"
                 input[4] = "consolidated.tsv"
+                input[5] = []
                 """
             }
         }
@@ -305,6 +320,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("most-specific: a tie goes to the first listed source") {
 
@@ -327,6 +343,7 @@ nextflow_process {
                 input[2] = "DADA2:silva,SINTAX:coidb,VSEARCH-LCA:coidb"
                 input[3] = "Kingdom,Phylum,Family,Genus"
                 input[4] = "consolidated.tsv"
+                input[5] = []
                 """
             }
         }
@@ -342,6 +359,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("most-specific: a tie follows the order of the sources, not the classifier names") {
 
@@ -364,6 +382,7 @@ nextflow_process {
                 input[2] = "VSEARCH-LCA:coidb,SINTAX:coidb,DADA2:silva"
                 input[3] = "Kingdom,Phylum,Family,Genus"
                 input[4] = "consolidated.tsv"
+                input[5] = []
                 """
             }
         }
@@ -380,6 +399,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("most-specific: confidence is blank when tables from different classifiers are mixed") {
 
@@ -401,6 +421,7 @@ nextflow_process {
                 input[2] = "DADA2:silva,SINTAX:coidb"
                 input[3] = "Kingdom,Phylum,Family"
                 input[4] = "consolidated.tsv"
+                input[5] = []
                 """
             }
         }
@@ -417,6 +438,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("most-specific: confidence is kept when all tables come from DADA2") {
 
@@ -438,6 +460,7 @@ nextflow_process {
                 input[2] = "DADA2:silva,DADA2:rdp"
                 input[3] = "Kingdom,Phylum,Family"
                 input[4] = "consolidated.tsv"
+                input[5] = []
                 """
             }
         }
@@ -451,6 +474,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("most-specific: a table without any of the target ranks stops the process") {
 
@@ -472,6 +496,7 @@ nextflow_process {
                 input[2] = "DADA2:silva,SINTAX:custom"
                 input[3] = "Kingdom,Phylum,Class"
                 input[4] = "consolidated.tsv"
+                input[5] = []
                 """
             }
         }
@@ -484,6 +509,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("most-specific: an ASV nobody classified has no classifier or database") {
 
@@ -505,6 +531,7 @@ nextflow_process {
                 input[2] = "DADA2:silva,SINTAX:coidb"
                 input[3] = "Kingdom,Phylum,Family"
                 input[4] = "consolidated.tsv"
+                input[5] = []
                 """
             }
         }
@@ -524,6 +551,7 @@ nextflow_process {
             )
         }
     }
+
 
     test("most-specific: ranks filled are counted, so a gap does not make a table deeper") {
 
@@ -545,6 +573,7 @@ nextflow_process {
                 input[2] = "DADA2:silva,SINTAX:coidb"
                 input[3] = "Kingdom,Phylum,Family,Genus"
                 input[4] = "consolidated.tsv"
+                input[5] = []
                 """
             }
         }
@@ -556,6 +585,497 @@ nextflow_process {
                 { assert process.success },
                 // both fill three ranks, SINTAX reaches Genus past its gap, and the first source still wins
                 { assert rows.find { it[0] == "asv1" }[header.indexOf("classifier")] == "DADA2" }
+            )
+        }
+    }
+
+
+    test("most-specific: a Genus_sp. placeholder species is not a deeper assignment") {
+
+        when {
+            process {
+                """
+                def dir = File.createTempDir()
+                def tables = [
+                    "gtdb": "ASV_ID|Kingdom|Phylum|Class|Order|Family|Genus|Species|confidence|sequence;asv1|Bacteria|Pseudomonadota|Gammaproteobacteria|Pseudomonadales|Pseudomonadaceae|Pseudomonas||90|ACGT;",
+                    "pr2": "ASV_ID|Kingdom|Phylum|Class|Order|Family|Genus|Species|confidence|sequence;asv1|Bacteria|Proteobacteria|Gammaproteobacteria|Pseudomonadales|Pseudomonadaceae|Pseudomonas|Pseudomonas_sp.|80|ACGT;"
+                ]
+                def files = ["gtdb", "pr2"].collect { key ->
+                    def f = new File(dir, "tax_\${key}.tsv")
+                    f.text = tables[key].replace("|", "\\t").replace(";", "\\n")
+                    file(f.absolutePath)
+                }
+                input[0] = files
+                input[1] = "most-specific"
+                input[2] = "DADA2:gtdb,DADA2:pr2"
+                input[3] = "Kingdom,Phylum,Class,Order,Family,Genus,Species"
+                input[4] = "consolidated.tsv"
+                input[5] = []
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.tsv[0]).readLines().collect { it.split("\t", -1) as List }
+            def header = rows[0]
+            def asv1 = rows.find { it[0] == "asv1" }
+            assertAll(
+                { assert process.success },
+                // both resolve Genus, so the first-listed database wins the tie
+                { assert asv1[header.indexOf("database")] == "gtdb" }
+            )
+        }
+    }
+
+
+    test("most-specific: _X and _XX placeholder ranks are not counted as assigned") {
+
+        when {
+            process {
+                """
+                def dir = File.createTempDir()
+                def tables = [
+                    "gtdb": "ASV_ID|Kingdom|Phylum|Class|Order|Family|Genus|Species|confidence|sequence;asv1|Bacteria|Actinomycetota|Actinomycetes|||||90|ACGT;",
+                    "pr2": "ASV_ID|Kingdom|Phylum|Class|Order|Family|Genus|Species|confidence|sequence;asv1|Bacteria|Actinobacteria|Actinobacteria_X|Actinobacteria_XX|Actinobacteria_XXX|||80|ACGT;"
+                ]
+                def files = ["gtdb", "pr2"].collect { key ->
+                    def f = new File(dir, "tax_\${key}.tsv")
+                    f.text = tables[key].replace("|", "\\t").replace(";", "\\n")
+                    file(f.absolutePath)
+                }
+                input[0] = files
+                input[1] = "most-specific"
+                input[2] = "DADA2:gtdb,DADA2:pr2"
+                input[3] = "Kingdom,Phylum,Class,Order,Family,Genus,Species"
+                input[4] = "consolidated.tsv"
+                input[5] = []
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.tsv[0]).readLines().collect { it.split("\t", -1) as List }
+            def header = rows[0]
+            def asv1 = rows.find { it[0] == "asv1" }
+            assertAll(
+                { assert process.success },
+                { assert asv1[header.indexOf("database")] == "gtdb" }
+            )
+        }
+    }
+
+
+    test("most-specific: a real species wins, and placeholder names stay in the output") {
+
+        when {
+            process {
+                """
+                def dir = File.createTempDir()
+                def tables = [
+                    "gtdb": "ASV_ID|Kingdom|Phylum|Class|Order|Family|Genus|Species|confidence|sequence;asv1|Bacteria|Pseudomonadota|Alphaproteobacteria|Pelagibacterales|Pelagibacteraceae|||90|ACGT;",
+                    "pr2": "ASV_ID|Kingdom|Phylum|Class|Order|Family|Genus|Species|confidence|sequence;asv1|Bacteria|Proteobacteria|Proteobacteria_X|Pelagibacterales|Pelagibacteraceae|Pelagibacter|Pelagibacter_sp003209915|80|ACGT;"
+                ]
+                def files = ["gtdb", "pr2"].collect { key ->
+                    def f = new File(dir, "tax_\${key}.tsv")
+                    f.text = tables[key].replace("|", "\\t").replace(";", "\\n")
+                    file(f.absolutePath)
+                }
+                input[0] = files
+                input[1] = "most-specific"
+                input[2] = "DADA2:gtdb,DADA2:pr2"
+                input[3] = "Kingdom,Phylum,Class,Order,Family,Genus,Species"
+                input[4] = "consolidated.tsv"
+                input[5] = []
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.tsv[0]).readLines().collect { it.split("\t", -1) as List }
+            def header = rows[0]
+            def asv1 = rows.find { it[0] == "asv1" }
+            assertAll(
+                { assert process.success },
+                // without its placeholder Class, pr2 still resolves one rank more, a species named after a genome
+                { assert asv1[header.indexOf("database")] == "pr2" },
+                { assert asv1[header.indexOf("Class")] == "Proteobacteria_X" },
+                { assert asv1[header.indexOf("Species")] == "Pelagibacter_sp003209915" }
+            )
+        }
+    }
+
+
+    test("score: a Genus_sp. placeholder species is not a deeper assignment") {
+
+        when {
+            process {
+                """
+                def dir = File.createTempDir()
+                def tables = [
+                    "gtdb": "ASV_ID|Kingdom|Genus|Species|confidence|kingdom_confidence|genus_confidence|species_confidence|sequence;asv1|Bacteria|Pseudomonas||0.9|1|0.9|0.4|ACGT;",
+                    "pr2": "ASV_ID|Kingdom|Genus|Species|confidence|kingdom_confidence|genus_confidence|species_confidence|sequence;asv1|Bacteria|Pseudomonas|Pseudomonas_sp.|0.9|1|0.9|0.9|ACGT;"
+                ]
+                def files = ["gtdb", "pr2"].collect { key ->
+                    def f = new File(dir, "tax_\${key}.tsv")
+                    f.text = tables[key].replace("|", "\\t").replace(";", "\\n")
+                    file(f.absolutePath)
+                }
+                input[0] = files
+                input[1] = "score"
+                input[2] = "DADA2:gtdb,DADA2:pr2"
+                input[3] = "Kingdom,Genus,Species"
+                input[4] = "consolidated.tsv"
+                input[5] = []
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.tsv[0]).readLines().collect { it.split("\t", -1) as List }
+            def header = rows[0]
+            def asv1 = rows.find { it[0] == "asv1" }
+            assertAll(
+                { assert process.success },
+                // equal at Genus, so the first-listed database wins the tie
+                { assert asv1[header.indexOf("database")] == "gtdb" }
+            )
+        }
+    }
+
+
+    test("driver: the first matching rule wins, an unclassified target and a missing rule keep the driver") {
+
+        when {
+            process {
+                """
+                def dir = File.createTempDir()
+                def tables = [
+                    // driver
+                    "drv": "ASV_ID|Kingdom|Phylum|confidence|kingdom_confidence|phylum_confidence|sequence;" + [
+                        "asv1|Bacteria|Firmicutes|1|1|1|AAAA",
+                        "asv2|Eukaryota|Chlorophyta|1|1|1|CCCC",
+                        "asv3|Archaea|Euryarchaeota|1|1|1|GGGG",
+                        "asv4|Bacteria|Cyanobacteria|1|1|1|TTTT",
+                        "asv5|Viruses||1|1||ACAC",
+                        "asv6|Bacteria|Keep|1|1|1|AGAG",
+                        "asv7|Bacteria|Firmicutes|1|1|1|CCAA",
+                        "asv8|Bacteria|Firmicutes|1|1|1|GGAA"
+                    ].join(";") + ";",
+                    "t1": "ASV_ID|Kingdom|Phylum|confidence|kingdom_confidence|phylum_confidence|sequence;" + [
+                        "asv1|Bacteria|Bacillota|1|1|1|AAAA",
+                        "asv2|Bacteria|Bacillota|1|1|1|CCCC",
+                        "asv3|||0|0|0|GGGG",
+                        "asv4|Bacteria|Bacillota|1|1|1|TTTT",
+                        "asv5|Bacteria|Bacillota|1|1|1|ACAC",
+                        "asv6|Bacteria|Bacillota|1|1|1|AGAG",
+                        "asv7|Bacteria||0.9|0.9||CCAA",
+                        "asv8|Bacteria_X|Phylum_X|0.9|0.9|0.9|GGAA"
+                    ].join(";") + ";",
+                    "t2": "ASV_ID|Kingdom|Phylum|confidence|kingdom_confidence|phylum_confidence|sequence;" + [
+                        "asv1|Eukaryota|Opisthokonta|1|1|1|AAAA",
+                        "asv2|Eukaryota|Archaeplastida|1|1|1|CCCC",
+                        "asv3|Eukaryota|Opisthokonta|1|1|1|GGGG",
+                        "asv4|Eukaryota|Cyanophora|1|1|1|TTTT",
+                        "asv5|Eukaryota|Opisthokonta|1|1|1|ACAC",
+                        "asv6|Eukaryota|Opisthokonta|1|1|1|AGAG",
+                        "asv7|Eukaryota|Opisthokonta|1|1|1|CCAA",
+                        "asv8|Eukaryota|Opisthokonta|1|1|1|GGAA"
+                    ].join(";") + ";"
+                ]
+                def files = ["drv", "t1", "t2"].collect { key ->
+                    def f = new File(dir, "tax_\${key}.tsv")
+                    f.text = tables[key].replace("|", "\\t").replace(";", "\\n")
+                    file(f.absolutePath)
+                }
+                def rules = new File(dir, "rules.csv")
+                // as saved by a spreadsheet: BOM, quoted fields, CRLF
+                rules.setText([
+                    "\\uFEFF\\"driver\\",\\"rank\\",\\"taxon\\",\\"target\\"",
+                    "\\"drv\\",\\"Phylum\\",\\"Keep\\",\\"drv\\"",
+                    "drv,Phylum,Cyanobacteria,t2",
+                    "drv,Kingdom,Bacteria,t1",
+                    "drv,Kingdom,Eukaryota,t2",
+                    "drv,Kingdom,Archaea,t1",
+                    "drv,Kingdom,Fungi,t2",
+                    ""
+                ].join("\\r\\n"), "UTF-8")
+                input[0] = files
+                input[1] = "driver"
+                input[2] = "DADA2:drv,DADA2:t1,DADA2:t2"
+                input[3] = "Kingdom,Phylum"
+                input[4] = "consolidated.tsv"
+                input[5] = file(rules.absolutePath)
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.tsv[0]).readLines().collect { it.split("\t", -1) as List }
+            def header = rows[0]
+            def row = { asv -> rows.find { it[0] == asv } }
+            def db = { asv -> row(asv)[header.indexOf("database")] }
+            def phylum = { asv -> row(asv)[header.indexOf("Phylum")] }
+            def counts = process.success ? path(process.out.rule_counts[0]).readLines().collect { it.split("\t", -1) as List } : []
+            def count = { rule -> counts.find { it[0] == rule }[counts[0].indexOf("asvs")] }
+            def fromTarget = { rule -> counts.find { it[0] == rule }[counts[0].indexOf("asvs_from_target")] }
+            assertAll(
+                { assert process.success },
+                // matched by Kingdom Bacteria, taken from t1
+                { assert db("asv1") == "t1" && phylum("asv1") == "Bacillota" },
+                // matched by Kingdom Eukaryota, taken from t2
+                { assert db("asv2") == "t2" && phylum("asv2") == "Archaeplastida" },
+                // t1 did not classify it at all: the driver's classification is kept
+                { assert db("asv3") == "drv" && phylum("asv3") == "Euryarchaeota" },
+                // Phylum Cyanobacteria comes before Kingdom Bacteria in the table, so t2 wins over t1
+                { assert db("asv4") == "t2" && phylum("asv4") == "Cyanophora" },
+                // no rule for Viruses
+                { assert db("asv5") == "drv" && phylum("asv5") == "" },
+                // a rule whose target is the driver stops the search, so Kingdom Bacteria is not reached
+                { assert db("asv6") == "drv" && phylum("asv6") == "Keep" },
+                // a target that gives only the domain is a classification: it replaces the deeper driver result, and DADA2 sources keep the confidence
+                { assert db("asv7") == "t1" && phylum("asv7") == "" && row("asv7")[header.indexOf("confidence")] == "0.9" },
+                // a target with placeholder names only is unclassified: the driver keeps the ASV
+                { assert db("asv8") == "drv" && phylum("asv8") == "Firmicutes" && row("asv8")[header.indexOf("confidence")] == "1" },
+                { assert counts[0] == ["rule", "driver", "rank", "taxon", "target", "asvs", "asvs_from_target"] },
+                { assert count("1") == "1" && count("2") == "1" && count("3") == "3" && count("4") == "1" },
+                { assert fromTarget("3") == "2" },
+                { assert count("5") == "1" && fromTarget("5") == "0" },
+                { assert count("6") == "0" },
+                { assert count("no rule") == "1" }
+            )
+        }
+    }
+
+
+    test("driver: a row without rank and taxon takes every ASV no earlier rule matched") {
+
+        when {
+            process {
+                """
+                def dir = File.createTempDir()
+                def header = "ASV_ID|Kingdom|Phylum|confidence|kingdom_confidence|phylum_confidence|sequence;"
+                def tables = [
+                    "drv": header + "asv1|Bacteria|Firmicutes|1|1|1|AAAA;asv2|Eukaryota|Chlorophyta|1|1|1|CCCC;",
+                    "t1": header + "asv1|Bacteria|Bacillota|1|1|1|AAAA;asv2|Bacteria|Bacillota|1|1|1|CCCC;",
+                    "t2": header + "asv1|Eukaryota|Opisthokonta|1|1|1|AAAA;asv2|Eukaryota|Archaeplastida|1|1|1|CCCC;"
+                ]
+                def files = ["drv", "t1", "t2"].collect { key ->
+                    def f = new File(dir, "tax_\${key}.tsv")
+                    f.text = tables[key].replace("|", "\\t").replace(";", "\\n")
+                    file(f.absolutePath)
+                }
+                def rules = new File(dir, "rules.csv")
+                rules.text = "driver,rank,taxon,target\\ndrv,Kingdom,Eukaryota,t2\\ndrv,,,t1\\n"
+                input[0] = files
+                input[1] = "driver"
+                input[2] = "DADA2:drv,DADA2:t1,DADA2:t2"
+                input[3] = "Kingdom,Phylum"
+                input[4] = "consolidated.tsv"
+                input[5] = file(rules.absolutePath)
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.tsv[0]).readLines().collect { it.split("\t", -1) as List }
+            def header = rows[0]
+            def db = { asv -> rows.find { it[0] == asv }[header.indexOf("database")] }
+            def counts = process.success ? path(process.out.rule_counts[0]).readLines().collect { it.split("\t", -1) as List } : []
+            assertAll(
+                { assert process.success },
+                { assert db("asv2") == "t2" },
+                { assert db("asv1") == "t1" },
+                { assert counts.find { it[0] == "2" }[counts[0].indexOf("asvs")] == "1" },
+                { assert counts.find { it[0] == "no rule" }[counts[0].indexOf("asvs")] == "0" }
+            )
+        }
+    }
+
+
+    test("driver: a rule rank named Domain applies to a table whose rank is Kingdom") {
+
+        when {
+            process {
+                """
+                def dir = File.createTempDir()
+                def tables = [
+                    "drv": "ASV_ID|Domain|Phylum|confidence|domain_confidence|phylum_confidence|sequence;asv1|Bacteria|Firmicutes|1|1|1|AAAA;asv2|Eukaryota|Chlorophyta|1|1|1|CCCC;",
+                    "t1": "ASV_ID|Kingdom|Phylum|confidence|kingdom_confidence|phylum_confidence|sequence;asv1|Bacteria|Bacillota|1|1|1|AAAA;asv2|Bacteria|Bacillota|1|1|1|CCCC;"
+                ]
+                def files = ["drv", "t1"].collect { key ->
+                    def f = new File(dir, "tax_\${key}.tsv")
+                    f.text = tables[key].replace("|", "\\t").replace(";", "\\n")
+                    file(f.absolutePath)
+                }
+                def rules = new File(dir, "rules.csv")
+                rules.text = "driver,rank,taxon,target\\ndrv,Domain,Bacteria,t1\\n"
+                input[0] = files
+                input[1] = "driver"
+                input[2] = "DADA2:drv,DADA2:t1"
+                input[3] = "Kingdom,Phylum"
+                input[4] = "consolidated.tsv"
+                input[5] = file(rules.absolutePath)
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.tsv[0]).readLines().collect { it.split("\t", -1) as List }
+            def header = rows[0]
+            def db = { asv -> rows.find { it[0] == asv }[header.indexOf("database")] }
+            assertAll(
+                { assert process.success },
+                { assert db("asv1") == "t1" },
+                { assert db("asv2") == "drv" }
+            )
+        }
+    }
+
+
+    test("driver: a bare name is DADA2 and a version in the name matches the label with = and . replaced") {
+
+        when {
+            process {
+                """
+                def dir = File.createTempDir()
+                def header = "ASV_ID|Kingdom|Phylum|confidence|kingdom_confidence|phylum_confidence|sequence;"
+                def tables = [
+                    "drv": header + "asv1|Bacteria|Firmicutes|1|1|1|AAAA;",
+                    "t1": header + "asv1|Bacteria|Bacillota|0.9|0.9|0.9|AAAA;"
+                ]
+                def files = ["drv", "t1"].collect { key ->
+                    def f = new File(dir, "tax_\${key}.tsv")
+                    f.text = tables[key].replace("|", "\\t").replace(";", "\\n")
+                    file(f.absolutePath)
+                }
+                def rules = new File(dir, "rules.csv")
+                rules.text = "driver,rank,taxon,target\\nsilva=138.2,Kingdom,Bacteria,SINTAX:gg2=2024.09\\n"
+                input[0] = files
+                input[1] = "driver"
+                input[2] = "DADA2:silva_138_2,SINTAX:gg2_2024_09"
+                input[3] = "Kingdom,Phylum"
+                input[4] = "consolidated.tsv"
+                input[5] = file(rules.absolutePath)
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.tsv[0]).readLines().collect { it.split("\t", -1) as List }
+            def header = rows[0]
+            def asv1 = rows.find { it[0] == "asv1" }
+            assertAll(
+                { assert process.success },
+                { assert asv1[header.indexOf("classifier")] == "SINTAX" },
+                { assert asv1[header.indexOf("database")] == "gg2_2024_09" },
+                // DADA2 bootstraps and SINTAX probabilities must not share one column
+                { assert asv1[header.indexOf("confidence")] == "" }
+            )
+        }
+    }
+
+
+    test("driver: a rule rank that the output ranks do not have stops the process") {
+
+        when {
+            process {
+                """
+                def dir = File.createTempDir()
+                def header = "ASV_ID|Kingdom|Phylum|confidence|kingdom_confidence|phylum_confidence|sequence;"
+                def files = ["drv", "t1"].collect { key ->
+                    def f = new File(dir, "tax_\${key}.tsv")
+                    f.text = (header + "asv1|Bacteria|Firmicutes|1|1|1|AAAA;").replace("|", "\\t").replace(";", "\\n")
+                    file(f.absolutePath)
+                }
+                def rules = new File(dir, "rules.csv")
+                rules.text = "driver,rank,taxon,target\\ndrv,Order,Rickettsiales,t1\\n"
+                input[0] = files
+                input[1] = "driver"
+                input[2] = "DADA2:drv,DADA2:t1"
+                input[3] = "Kingdom,Phylum"
+                input[4] = "consolidated.tsv"
+                input[5] = file(rules.absolutePath)
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert process.errorReport.contains("Order") && process.errorReport.contains("not among the taxonomic levels") }
+            )
+        }
+    }
+
+
+    test("driver: the driver is found by its name whatever its position or classifier, and missing or unclassified ASVs are handled") {
+
+        when {
+            process {
+                """
+                def dir = File.createTempDir()
+                def header = "ASV_ID|Kingdom|Phylum|confidence|kingdom_confidence|phylum_confidence|sequence;"
+                def tables = [
+                    // target, listed first, and without asv4
+                    "t1": header + [
+                        "asv1|Bacteria|Bacillota|1|1|1|AAAA",
+                        "asv2|Eukaryota|Opisthokonta|1|1|1|CCCC",
+                        "asv3|Bacteria|Bacillota|1|1|1|GGGG",
+                        "asv5|||0|0|0|ACAC"
+                    ].join(";") + ";",
+                    // driver, a SINTAX table listed second
+                    "drv": header + [
+                        "asv1|Bacteria|Firmicutes|1|1|1|AAAA",
+                        "asv2|Eukaryota|Chlorophyta|1|1|1|CCCC",
+                        "asv3|||0|0|0|GGGG",
+                        "asv4|Bacteria|Firmicutes|1|1|1|TTTT",
+                        "asv5|Archaea|Euryarchaeota|1|1|1|ACAC"
+                    ].join(";") + ";"
+                ]
+                def files = ["t1", "drv"].collect { key ->
+                    def f = new File(dir, "tax_\${key}.tsv")
+                    f.text = tables[key].replace("|", "\\t").replace(";", "\\n")
+                    file(f.absolutePath)
+                }
+                def rules = new File(dir, "rules.csv")
+                rules.text = [
+                    "driver,rank,taxon,target",
+                    "SINTAX:drv,Kingdom,Bacteria,t1",
+                    "SINTAX:drv,Kingdom,Eukaryota,DADA2:t1",
+                    "SINTAX:drv,,,t1",
+                    ""
+                ].join("\\n")
+                input[0] = files
+                input[1] = "driver"
+                input[2] = "DADA2:t1,SINTAX:drv"
+                input[3] = "Kingdom,Phylum"
+                input[4] = "consolidated.tsv"
+                input[5] = file(rules.absolutePath)
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.tsv[0]).readLines().collect { it.split("\t", -1) as List }
+            def header = rows[0]
+            def db = { asv -> rows.find { it[0] == asv }[header.indexOf("database")] }
+            def counts = process.success ? path(process.out.rule_counts[0]).readLines().collect { it.split("\t", -1) as List } : []
+            def count = { rule, column -> counts.find { it[0] == rule }[counts[0].indexOf(column)] }
+            assertAll(
+                { assert process.success },
+                { assert db("asv1") == "t1" },
+                // the target name with a DADA2: prefix is the same table as the bare name
+                { assert db("asv2") == "t1" },
+                // the driver has nothing for this ASV, so only the row without rank and taxon matches
+                { assert db("asv3") == "t1" },
+                // the target table lacks the ASV: the driver's classification is kept
+                { assert db("asv4") == "drv" },
+                // the target has the ASV but no rank for it: the driver's classification is kept
+                { assert db("asv5") == "drv" },
+                { assert count("1", "asvs") == "2" && count("1", "asvs_from_target") == "1" },
+                { assert count("2", "asvs") == "1" && count("2", "asvs_from_target") == "1" },
+                { assert count("3", "asvs") == "2" && count("3", "asvs_from_target") == "1" },
+                { assert count("no rule", "asvs") == "0" }
             )
         }
     }

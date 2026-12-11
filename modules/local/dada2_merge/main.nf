@@ -8,6 +8,7 @@ process DADA2_MERGE {
         'community.wave.seqera.io/library/bioconductor-dada2_r-base_r-digest_tbb:38acac09bac46f36' }"
 
     input:
+    val(single_end)
     path(files)
     path(rds)
 
@@ -20,6 +21,9 @@ process DADA2_MERGE {
     path "versions.yml"      , emit: versions_dada2_merge, topic: versions
 
     script:
+    def gsub_code = single_end ?
+        "colnames(df) <- gsub('.filt.fastq.gz', '', colnames(df))" :
+        "colnames(df) <- gsub('_1.filt.fastq.gz', '', colnames(df))\n    colnames(df) <- gsub('.filt.fastq.gz', '', colnames(df))"
     """
     #!/usr/bin/env Rscript
     suppressPackageStartupMessages(library(dada2))
@@ -46,8 +50,7 @@ process DADA2_MERGE {
     saveRDS(ASVtab, "DADA2_table.rds")
 
     df <- t(ASVtab)
-    colnames(df) <- gsub('_1.filt.fastq.gz', '', colnames(df))
-    colnames(df) <- gsub('.filt.fastq.gz', '', colnames(df))
+    ${gsub_code}
     df <- data.frame(sequence = rownames(df), df, check.names=FALSE)
     # Create an md5 sum of the sequences as ASV_ID and rearrange columns
     df\$ASV_ID <- sapply(df\$sequence, digest, algo='md5', serialize = FALSE)
@@ -67,5 +70,19 @@ process DADA2_MERGE {
     write.table(df, file = "ASV_table.tsv", sep="\\t", row.names = FALSE, quote = FALSE, na = '')
 
     writeLines(c("\\"${task.process}\\":", paste0("    R: ", paste0(R.Version()[c("major","minor")], collapse = ".")),paste0("    dada2: ", packageVersion("dada2")) ), "versions.yml")
+    """
+
+    stub:
+    """
+    printf "ASV_ID\\tsequence\\tstub\\nstub\\tACGT\\t1\\n" > DADA2_table.tsv
+    printf "ASV_ID\\tstub\\nstub\\t1\\n" > ASV_table.tsv
+    printf ">stub\\nACGT\\n" > ASV_seqs.fasta
+    touch DADA2_table.rds
+    printf "sample\\tDADA2_input\\tfiltered\\tdenoisedF\\tdenoisedR\\tdenoisedPairs\\tmerged\\tnonchim\\nstub\\t1\\t1\\t1\\t1\\t1\\t1\\t1\\n" > DADA2_stats.tsv
+
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        dada2: stub
+    END_VERSIONS
     """
 }

@@ -1,0 +1,3 @@
+target,alignmethod,hmm,extract_hmm,refseqfile,refphylogeny,model,taxonomy
+arc16s,clustalo,https://raw.githubusercontent.com/tseemann/barrnap/refs/tags/0.9/db/arc.hmm,16S_rRNA,https://ndownloader.figshare.com/files/72112867,https://ndownloader.figshare.com/files/72112861,GTR{1.417235/5.050789/1.783447/1.098733/6.024461/1.000000}+FU{0.236931/0.215384/0.259960/0.287725}+IU{0.036950}+R10{0.015453/0.083663/0.203553/0.390637/0.676109/1.067411/1.615184/2.417036/3.678002/5.562609}{0.168560/0.130661/0.120290/0.122077/0.101286/0.091755/0.099187/0.071074/0.060054/0.035055},https://ndownloader.figshare.com/files/72112858
+bac16s,,https://raw.githubusercontent.com/tseemann/barrnap/refs/tags/0.9/db/bac.hmm,16S_rRNA,,,,

@@ -283,6 +283,7 @@ A database that lacks a group can still give high bootstrap values for it, e.g. 
 
 > [!WARNING]
 > Consolidation with `--consolidate_taxonomies most-specific` or `score` is experimental, also across classifiers.
+> The same goes for [consolidation with a rules table](#consolidation-with-a-rules-table).
 > The methods have not been benchmarked, and a consolidated taxonomy is not necessarily more accurate than that of a single database.
 > Check the result against the tables of the individual databases and classifiers, which are always published.
 
@@ -322,6 +323,61 @@ The `confidence` column of the table consolidated across classifiers is empty, b
 The per-rank `*_confidence` columns are DADA2 bootstraps and are empty for ASVs won by another classifier.
 `score` is not available across classifiers, because confidence values are not comparable between methods and VSEARCH-LCA reports none.
 With `score`, SINTAX and VSEARCH-LCA results are left out of the consolidation, and the pipeline prints a warning.
+
+##### Consolidation with a rules table
+
+A reference database can give a confident result for a group it does not cover, e.g. a bacterial database classifying a chloroplast sequence, and each database is classified on its own, with its own minimum bootstrap or cutoff.
+With `--consolidate_taxonomies driver`, one database or classifier, the driver, classifies every ASV, and a rules table says which other database or classifier takes over for which taxa of the driver.
+That way each ASV is classified by a database that suits it, e.g. SILVA finds the chloroplast sequences and passes them to PR2, and SBDI-GTDB classifies the bacteria and archaea that are not organelles.
+The table is given with [`--consolidation_rules`](https://nf-co.re/ampliseq/parameters#consolidation_rules), the name of a preset or the path to a CSV file with the header `driver,rank,taxon,target`.
+The table also decides which databases and classifiers run, so do not set `--dada_ref_taxonomy`, `--sintax_ref_taxonomy` and `--vsearch_lca_ref_taxonomy`.
+The default `--dada_ref_taxonomy` (SBDI-GTDB) is ignored in this mode and does not need to be changed.
+The pipeline stops if one of the three parameters is given and names other databases than the table, e.g. `--dada_ref_taxonomy` on the command line with a database that the table does not use.
+`--dada_ref_taxonomy` has a default, so only a value on the command line is checked against the table.
+A value from a profile, parameter file or configuration file is ignored without a warning.
+
+> [!WARNING]
+> Consolidation with `--consolidate_taxonomies driver` is experimental.
+> It has not been benchmarked, and a consolidated taxonomy is not necessarily more accurate than that of a single database.
+> Check the result against the tables of the individual databases and classifiers, which are always published.
+
+###### Presets
+
+`--consolidation_rules ssu_rrna` is the only preset (`assets/consolidation_rules/ssu_rrna.csv`).
+It uses SILVA 138.2 as the driver, and its databases cover the small subunit rRNA gene of bacteria and archaea (16S) and of eukaryotes (18S).
+It has not been tested on any amplicon region.
+Chloroplast sequences go to PR2 5.1.0 (the PR2 name of a plastid is e.g. `Eukaryota:plas`), and mitochondrial sequences stay with SILVA, which has them as a bacterial family.
+PR2 holds partial-length sequences, so it can classify some regions less well than SILVA does.
+Sequences that SILVA classifies as Bacteria or Archaea, and that are not organelles, go to SBDI-GTDB R11-RS232-2, and eukaryotes go to PR2 5.1.0.
+The database versions are pinned, so the result does not change with the default database.
+The taxa of the preset exist at those ranks in SILVA 138.2, where `Chloroplast` is an order and `Mitochondria` a family.
+If you have a table that worked well for your amplicons, please share it in an issue or a pull request, so that it can become a preset.
+
+###### Your own table
+
+This example shows the notation for the three classifiers:
+
+```csv
+driver,rank,taxon,target
+unite-fungi=8.3,Phylum,Ascomycota,DADA2:unite-fungi=8.2
+unite-fungi=8.3,Phylum,Basidiomycota,SINTAX:unite-fungi=8.2
+unite-fungi=8.3,,,VSEARCH-LCA:unite-fungi=8.2
+```
+
+In this table, ASVs that `unite-fungi=8.3` classifies in the phylum Ascomycota get the taxonomy of the DADA2 `unite-fungi=8.2` classification.
+ASVs classified in the phylum Basidiomycota get the taxonomy of the SINTAX `unite-fungi=8.2` classification.
+All remaining ASVs get the taxonomy of the VSEARCH-LCA `unite-fungi=8.2` classification, because the last row has no `rank` and `taxon`.
+
+- The driver and each target is `CLASSIFIER:database` with the classifier `DADA2`, `SINTAX` or `VSEARCH-LCA`, e.g. `SINTAX:unite-fungi=8.2`.
+  Only DADA2 can be used with several databases, so a bare name, e.g. `unite-fungi=8.3`, is a DADA2 `assignTaxonomy` database.
+- Every row has the same driver, and at least one database is a DADA2 database. Only one SINTAX and one VSEARCH-LCA database can be used.
+- For each ASV the rows are tried from the top, and the first row whose `rank` in the driver's result equals `taxon` applies. The ASV then takes the classification of `target`.
+- A row with an empty `rank` and `taxon` applies to every ASV that no earlier row matched, so it goes last.
+- A row whose target is the driver keeps the driver's classification, which stops later rows from applying to those ASVs.
+- An ASV that the target leaves unclassified, or that no row matches, keeps the driver's classification.
+  Unclassified means no rank at all, not counting placeholder names such as `Genus_sp.`.
+- `rank` is one of the taxonomic levels of the driver's database, and `rank` and `taxon` must be spelled exactly as in that database.
+- The pipeline prints a warning for rows that no ASV matched, which often means a misspelled taxon.
 
 ### Multiple region analysis with Sidle
 

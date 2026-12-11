@@ -1,0 +1,36 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/nf-core/ampliseq/master/assets/schema_consolidation_rules.json",
+    "title": "nf-core/ampliseq pipeline - params.consolidation_rules schema",
+    "description": "Schema for the rules table of --consolidate_taxonomies driver",
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "driver": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "errorMessage": "The driver must be given and cannot contain spaces"
+            },
+            "rank": {
+                "type": "string",
+                "pattern": "^\\S*$",
+                "errorMessage": "The rank cannot contain spaces"
+            },
+            "taxon": {
+                "type": "string"
+            },
+            "target": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "errorMessage": "The target must be given and cannot contain spaces"
+            }
+        },
+        "required": ["driver", "target"],
+        "dependentRequired": {
+            "rank": ["taxon"],
+            "taxon": ["rank"]
+        }
+    },
+    "minItems": 1
+}

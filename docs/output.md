@@ -504,20 +504,26 @@ This table feeds the QIIME2 analysis and the R objects, unless multi-region anal
 Each classifier's own tables are published as before.
 DADA2 still publishes its own table consolidated across its databases, see [DADA2](#dada2).
 
-The names tell the two consolidated tables apart:
+With `--consolidate_taxonomies driver`, each ASV takes its classification from the database or classifier that the rules table of `--consolidation_rules` names for it (see the [usage documentation](usage.md#consolidation-with-a-rules-table)).
+The table is published as `consolidated_taxonomy/ASV_tax.consolidated_across_classifiers.driver.tsv`, and the tables downstream of it are named as in the table below, with `<method>` being `driver`.
+The `confidence` column is empty only when more than one classifier took part.
+DADA2 does not publish a table consolidated across its own databases (`dada2/ASV_tax.consolidated.<method>.tsv`) with `driver`, because the rules table takes its place.
 
-|                          | DADA2 databases only                                     | Across classifiers                                                                |
-| ------------------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Taxonomy table           | `dada2/ASV_tax.consolidated.<method>.tsv`                | `consolidated_taxonomy/ASV_tax.consolidated_across_classifiers.most-specific.tsv` |
-| Relative abundance table | `rel-table-ASV_with-DADA2-consolidated_<method>-tax.tsv` | `rel-table-ASV_with-CONSOLIDATED-ACROSS-CLASSIFIERS-most-specific-tax.tsv`        |
-| Summary table            | `ampliseq.taxonomy.DADA2.consolidated_<method>.tsv.gz`   | `ampliseq.taxonomy.CONSOLIDATED-ACROSS-CLASSIFIERS.most-specific.tsv.gz`          |
-| R objects                | `dada2_*`                                                | `consolidated_across_classifiers_*`                                               |
+The names tell the consolidated tables apart, with `<method>` being `most-specific` or `score` for DADA2 databases only, and `most-specific` or `driver` across classifiers:
+
+|                          | DADA2 databases only                                     | Across classifiers                                                           |
+| ------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Taxonomy table           | `dada2/ASV_tax.consolidated.<method>.tsv`                | `consolidated_taxonomy/ASV_tax.consolidated_across_classifiers.<method>.tsv` |
+| Relative abundance table | `rel-table-ASV_with-DADA2-consolidated_<method>-tax.tsv` | `rel-table-ASV_with-CONSOLIDATED-ACROSS-CLASSIFIERS-<method>-tax.tsv`        |
+| Summary table            | `ampliseq.taxonomy.DADA2.consolidated_<method>.tsv.gz`   | `ampliseq.taxonomy.CONSOLIDATED-ACROSS-CLASSIFIERS.<method>.tsv.gz`          |
+| R objects                | `dada2_*`                                                | `consolidated_across_classifiers_*`                                          |
 
 <details markdown="1">
 <summary>Output files</summary>
 
 - `consolidated_taxonomy/`
-  - `ASV_tax.consolidated_across_classifiers.most-specific.tsv`: Taxonomic classification for each ASV, with the `classifier` and `database` columns recording which classifier and database won the ASV.
+  - `ASV_tax.consolidated_across_classifiers.<method>.tsv`: Taxonomic classification for each ASV, with `<method>` being `most-specific` or `driver`. The `classifier` and `database` columns record which classifier and database the ASV was taken from, and are empty for an ASV that no classifier classified.
+  - `ASV_tax.consolidated_across_classifiers.driver.rule_counts.tsv`: Only with `--consolidate_taxonomies driver`. One row per row of the rules table, and a last row, `no rule`, for ASVs that no row matched. `asvs` is the number of ASVs for which the row was the first to match. `asvs_from_target` is how many of them took the classification of the target. The others kept the driver's classification, because the target left them unclassified, and the [summary report](#pipeline-summary-report) counts them under the driver's database.
 
 </details>
 

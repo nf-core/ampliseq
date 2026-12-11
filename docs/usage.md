@@ -333,7 +333,8 @@ The table is given with [`--consolidation_rules`](https://nf-co.re/ampliseq/para
 The table also decides which databases and classifiers run, so do not set `--dada_ref_taxonomy`, `--sintax_ref_taxonomy` and `--vsearch_lca_ref_taxonomy`.
 The default `--dada_ref_taxonomy` (SBDI-GTDB) is ignored in this mode and does not need to be changed.
 The pipeline stops if one of the three parameters is given and names other databases than the table, e.g. `--dada_ref_taxonomy` on the command line with a database that the table does not use.
-`--dada_ref_taxonomy` has a default, so the pipeline only notices it on the command line, not in a parameter file or configuration file.
+`--dada_ref_taxonomy` has a default, so only a value on the command line is checked against the table.
+A value from a profile, parameter file or configuration file is ignored without a warning.
 
 > [!WARNING]
 > Consolidation with `--consolidate_taxonomies driver` is experimental.
@@ -346,6 +347,7 @@ The pipeline stops if one of the three parameters is given and names other datab
 It uses SILVA 138.2 as the driver, and its databases cover the small subunit rRNA gene of bacteria and archaea (16S) and of eukaryotes (18S).
 It has not been tested on any amplicon region.
 Chloroplast sequences go to PR2 5.1.0 (the PR2 name of a plastid is e.g. `Eukaryota:plas`), and mitochondrial sequences stay with SILVA, which has them as a bacterial family.
+PR2 holds partial-length sequences, so it can classify some regions less well than SILVA does.
 Sequences that SILVA classifies as Bacteria or Archaea, and that are not organelles, go to SBDI-GTDB R11-RS232-2, and eukaryotes go to PR2 5.1.0.
 The database versions are pinned, so the result does not change with the default database.
 The taxa of the preset exist at those ranks in SILVA 138.2, where `Chloroplast` is an order and `Mitochondria` a family.
@@ -376,8 +378,6 @@ All remaining ASVs get the taxonomy of the VSEARCH-LCA `unite-fungi=8.2` classif
   Unclassified means no rank at all, not counting placeholder names such as `Genus_sp.`.
 - `rank` is one of the taxonomic levels of the driver's database, and `rank` and `taxon` must be spelled exactly as in that database.
 - The pipeline prints a warning for rows that no ASV matched, which often means a misspelled taxon.
-  The preset has not been tested on any amplicon region.
-  PR2 holds partial-length sequences, so it can classify some regions less well than SILVA does.
 
 ### Multiple region analysis with Sidle
 

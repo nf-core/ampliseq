@@ -1,7 +1,7 @@
 {
     "-profile test --consolidate_taxonomies driver --consolidation_rules ssu_rrna -stub": {
         "content": [
-            234,
+            246,
             {
                 "ANCOMBC2_FORMULA_ASV": {
                     "qiime2": "stub"
@@ -215,6 +215,9 @@
                 },
                 "RENAME_RAW_DATA_FILES": {
                     "bash": "5.2.37(1)-release"
+                },
+                "SEQTK_SIZE": {
+                    "seqtk": "1.4-r122"
                 },
                 "SUMMARY_TABLE_COUNTS": {
                     "R": "stub"
@@ -804,10 +807,10 @@
                 "vsearch_cluster/ASV_post_clustering_filtered.table.tsv"
             ]
         ],
-        "timestamp": "2026-12-09T20:48:50.798214093",
+        "timestamp": "2026-12-11T12:01:54.255822128",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.7"
         }
     }
 }

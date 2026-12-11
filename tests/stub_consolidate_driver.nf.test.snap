@@ -1,7 +1,7 @@
 {
     "-profile test_consolidate_driver -stub": {
         "content": [
-            85,
+            94,
             {
                 "BARRNAP": {
                     "barrnap": "stub"
@@ -131,6 +131,9 @@
                 },
                 "RENAME_RAW_DATA_FILES": {
                     "bash": "5.2.37(1)-release"
+                },
+                "SEQTK_SIZE": {
+                    "seqtk": "1.4-r122"
                 },
                 "SUMMARY_TABLE_COUNTS": {
                     "R": "stub"
@@ -310,10 +313,10 @@
                 "vsearch_lca/ref_taxonomy_vsearch_lca.txt"
             ]
         ],
-        "timestamp": "2026-12-09T20:35:51.415327136",
+        "timestamp": "2026-12-11T11:55:44.626065701",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.7"
         }
     }
 }

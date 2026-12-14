@@ -1,0 +1,64 @@
+nextflow_process {
+
+    name "Test Process DADA2_ADDSPECIES"
+    script "../main.nf"
+    process "DADA2_ADDSPECIES"
+    tag "modules"
+    tag "modules_local"
+    tag "dada2_addspecies"
+
+    test("One ASV: one-row taxonomy table from DADA2_TAXONOMY gets its species") {
+
+        setup {
+            run("DADA2_TAXONOMY") {
+                script "../../dada2_taxonomy/main.nf"
+                process {
+                    """
+                    def rnd = new Random(1)
+                    def seqs = (1..2).collect { (1..300).collect { "ACGT"[rnd.nextInt(4)] }.join() }
+                    def dir = File.createTempDir()
+                    def ref = new File(dir, "ref.fna")
+                    ref.text = [
+                        ">Bacteria;Bacteroidota;Bacteroidia;Flavobacteriales;Flavobacteriaceae;Flavobacterium;", seqs[0],
+                        ">Bacteria;Pseudomonadota;Gammaproteobacteria;Enterobacterales;Enterobacteriaceae;Escherichia;", seqs[1],
+                        ""
+                    ].join("\\n")
+                    def asv = new File(dir, "ASV_seqs.fasta")
+                    asv.text = [ ">ASV_1", seqs[0].substring(20, 270), "" ].join("\\n")
+                    input[0] = [ "onerow", file(asv.absolutePath), file(ref.absolutePath), "ASV_tax.onerow", "Domain,Phylum,Class,Order,Family,Genus,Species" ]
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                seed = 100
+                dada_min_boot = 50
+                dada_taxonomy_rc = false
+                dada_addspecies_allowmultiple = false
+            }
+            process {
+                """
+                // same sequences as the reference in setup (setup and when share one script scope)
+                def speciesRnd = new Random(1)
+                def speciesSeqs = (1..2).collect { (1..300).collect { "ACGT"[speciesRnd.nextInt(4)] }.join() }
+                def species = new File(File.createTempDir(), "species.fna")
+                species.text = [ ">s1 Flavobacterium aquatile", speciesSeqs[0], ">s2 Escherichia coli", speciesSeqs[1], "" ].join("\\n")
+                input[0] = DADA2_TAXONOMY.out.rds.map { db_key, rds -> [ db_key, rds, file(species.absolutePath), "Domain,Phylum,Class,Order,Family,Genus,Species" ] }
+                """
+            }
+        }
+
+        then {
+            def tsv = process.success ? path(process.out.tsv[0][1]).readLines()*.split("\t") : []
+            assertAll(
+                { assert process.success },
+                { assert tsv.size() == 2 },
+                { assert tsv[1][tsv[0].toList().indexOf("ASV_ID")] == "ASV_1" },
+                { assert tsv[1][tsv[0].toList().indexOf("Genus")] == "Flavobacterium" },
+                { assert tsv[1][tsv[0].toList().indexOf("Species_exact")] == "aquatile" }
+            )
+        }
+    }
+}

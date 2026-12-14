@@ -630,8 +630,10 @@ def validateConsolidationRules() {
     if (givenDada != tableDada) {
         error("Incompatible parameters: `--dada_ref_taxonomy ${params.dada_ref_taxonomy}` contradicts the DADA2 databases of the rules table (${tableDada.join(', ')}). With `--consolidate_taxonomies driver` the table decides the databases, so do not set `--dada_ref_taxonomy`.")
     }
-    // A value from a params file or config is not visible in workflow.commandLine, so warn instead of stopping
-    def unusedDada = params.dada_ref_taxonomy ? params.dada_ref_taxonomy.tokenize(',')*.trim() - tableDada : []
+    // A value from a params file or config is not visible in workflow.commandLine, so warn instead of stopping.
+    // paramsSummaryMap holds only parameters that differ from the schema default.
+    def changedDada = paramsSummaryMap(workflow, parameters_schema: "nextflow_schema.json").any { _group, changed -> changed.containsKey('dada_ref_taxonomy') }
+    def unusedDada = changedDada ? params.dada_ref_taxonomy.tokenize(',')*.trim() - tableDada : []
     if (unusedDada) {
         log.warn "`--dada_ref_taxonomy` has no effect with `--consolidate_taxonomies driver`: the rules table decides the DADA2 databases (${tableDada.join(', ')}). It lists ${unusedDada.join(', ')}, which the table does not use."
     }

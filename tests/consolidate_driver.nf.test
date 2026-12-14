@@ -48,6 +48,8 @@ nextflow_pipeline {
                 // a rule that no ASV matches is counted as zero, and reported
                 { assert asvs("3") == 0 },
                 { assert path("$metaDir/nextflow.log").text.contains("Consolidation rule(s) that no ASV matched: 3 (unite-fungi=8.3, Phylum Chytridiomycota -> unite-fungi=8.2)") },
+                // the default --dada_ref_taxonomy is not reported as ignored
+                { assert !path("$metaDir/nextflow.log").text.contains("`--dada_ref_taxonomy` has no effect") },
                 { assert path("$outputDir/dada2/ASV_tax.unite-fungi_8_3.tsv").exists() && path("$outputDir/dada2/ASV_tax.unite-fungi_8_2.tsv").exists() },
                 // the report says the rules decided, not the number of resolved levels
                 { assert report.contains("that the consolidation rules assigned it to") && !report.contains("resolved the most taxonomic levels") },

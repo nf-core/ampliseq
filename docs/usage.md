@@ -334,7 +334,7 @@ The table also decides which databases and classifiers run, so do not set `--dad
 The default `--dada_ref_taxonomy` (SBDI-GTDB) is ignored in this mode and does not need to be changed.
 The pipeline stops if one of the three parameters is given and names other databases than the table, e.g. `--dada_ref_taxonomy` on the command line with a database that the table does not use.
 `--dada_ref_taxonomy` has a default, so only a value on the command line is checked against the table and can stop the pipeline.
-A value from a profile, parameter file or configuration file cannot be told apart from the default, so it does not stop the pipeline; the pipeline warns when it names a database that the table does not use.
+A `--dada_ref_taxonomy` value from a profile, parameter file or configuration file does not stop the pipeline; the pipeline warns when it differs from the default and names a database that the table does not use.
 
 > [!WARNING]
 > Consolidation with `--consolidate_taxonomies driver` is experimental.

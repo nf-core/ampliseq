@@ -50,6 +50,7 @@ nextflow_pipeline {
                 { assert path("$outputDir/dada2/ASV_tax.unite-fungi_8_3.tsv").exists() },
                 { assert path("$outputDir/dada2/ASV_tax.unite-fungi_8_2.tsv").exists() },
                 { assert !path("$outputDir/dada2/ASV_tax.consolidated.driver.tsv").exists() },
+                { assert path("$metaDir/nextflow.log").text.contains("`--dada_ref_taxonomy` has no effect") },
                 // the ignored --dada_ref_taxonomy is named in the warning, not used
                 { assert path("$metaDir/nextflow.log").text.contains("It lists silva=138.2, which the table does not use.") }
             )

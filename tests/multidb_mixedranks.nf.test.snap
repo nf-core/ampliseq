@@ -1,6 +1,7 @@
 {
     "-profile test_multidb --dada_ref_taxonomy silva,gtdb,pr2 --consolidate_taxonomies most-specific": {
         "content": [
+            86,
             {
                 "BARRNAP": {
                     "barrnap": 0.9
@@ -49,13 +50,13 @@
                 },
                 "DADA2_QUALITY1": {
                     "R": "4.5.2",
-                    "dada2": "1.38.0",
-                    "ShortRead": "1.68.0"
+                    "ShortRead": "1.68.0",
+                    "dada2": "1.38.0"
                 },
                 "DADA2_QUALITY2": {
                     "R": "4.5.2",
-                    "dada2": "1.38.0",
-                    "ShortRead": "1.68.0"
+                    "ShortRead": "1.68.0",
+                    "dada2": "1.38.0"
                 },
                 "DADA2_RMCHIMERA": {
                     "R": "4.5.2",
@@ -80,8 +81,8 @@
                     "R": "4.2.1"
                 },
                 "FILTER_STATS": {
-                    "python": "3.9.1",
-                    "pandas": "1.1.5"
+                    "pandas": "1.1.5",
+                    "python": "3.9.1"
                 },
                 "FORMAT_TAXONOMY": {
                     "bash": "5.2.37(1)-release",
@@ -130,6 +131,9 @@
                 "RENAME_RAW_DATA_FILES": {
                     "bash": "5.2.37(1)-release"
                 },
+                "SEQTK_SIZE": {
+                    "seqtk": "1.4-r122"
+                },
                 "SUMMARY_TABLE_COUNTS": {
                     "R": "4.3.1",
                     "r-dplyr": "1.1.4"
@@ -143,11 +147,11 @@
                     "TreeSummarizedExperiment": "2.10.0"
                 },
                 "TRUNCLEN": {
-                    "python": "3.9.1",
-                    "pandas": "1.1.5"
+                    "pandas": "1.1.5",
+                    "python": "3.9.1"
                 },
                 "Workflow": {
-                    "nf-core/ampliseq": "v3.1.0"
+                    "nf-core/ampliseq": "v3.2.0"
                 }
             },
             [

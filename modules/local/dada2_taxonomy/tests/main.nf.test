@@ -1,0 +1,110 @@
+nextflow_process {
+
+    name "Test Process DADA2_TAXONOMY"
+    script "../main.nf"
+    process "DADA2_TAXONOMY"
+    tag "modules"
+    tag "modules_local"
+    tag "dada2_taxonomy"
+
+    test("Reference headers ending at genus, taxlevels ending in Species: table ends at Genus") {
+
+        when {
+            params {
+                seed = 100
+                dada_min_boot = 50
+                dada_taxonomy_rc = false
+            }
+            process {
+                """
+                def rnd = new Random(1)
+                def seqs = (1..2).collect { (1..300).collect { "ACGT"[rnd.nextInt(4)] }.join() }
+                def dir = File.createTempDir()
+                def ref = new File(dir, "ref.fna")
+                ref.text = [
+                    ">Bacteria;Bacteroidota;Bacteroidia;Flavobacteriales;Flavobacteriaceae;Flavobacterium;", seqs[0],
+                    ">Bacteria;Pseudomonadota;Gammaproteobacteria;Enterobacterales;Enterobacteriaceae;Escherichia;", seqs[1],
+                    ""
+                ].join("\\n")
+                def asv = new File(dir, "ASV_seqs.fasta")
+                asv.text = [ ">ASV_1", seqs[0].substring(20, 270), ">ASV_2", seqs[1].substring(20, 270), "" ].join("\\n")
+                input[0] = [ "genustest", file(asv.absolutePath), file(ref.absolutePath), "ASV_tax.genustest", "Domain,Phylum,Class,Order,Family,Genus,Species" ]
+                """
+            }
+        }
+
+        then {
+            def tsv = process.success ? path(process.out.tsv[0][1]).readLines()*.split("\t") : []
+            assertAll(
+                { assert process.success },
+                { assert tsv[0].toList().containsAll(["ASV_ID", "Domain", "Genus", "confidence", "genus_confidence", "sequence"]) },
+                { assert !tsv[0].contains("Species") },
+                { assert tsv[1][tsv[0].toList().indexOf("Genus")] == "Flavobacterium" },
+                { assert tsv[2][tsv[0].toList().indexOf("Genus")] == "Escherichia" }
+            )
+        }
+    }
+
+    test("More distinct headers than the limit in a gzipped reference: stops with an error") {
+
+        config "./max_taxonomy_strings.config"
+
+        when {
+            params {
+                seed = 100
+                dada_min_boot = 50
+                dada_taxonomy_rc = false
+            }
+            process {
+                """
+                def rnd = new Random(1)
+                def seqs = (1..2).collect { (1..300).collect { "ACGT"[rnd.nextInt(4)] }.join() }
+                def dir = File.createTempDir()
+                def ref = new File(dir, "ref.fna.gz")
+                ref.withOutputStream { out -> new java.util.zip.GZIPOutputStream(out).withCloseable { it << [ ">Bacteria;Bacteroidota;", seqs[0], ">Bacteria;Pseudomonadota;", seqs[1], "" ].join("\\n").bytes } }
+                def asv = new File(dir, "ASV_seqs.fasta")
+                asv.text = [ ">ASV_1", seqs[0].substring(20, 270), "" ].join("\\n")
+                input[0] = [ "limittest", file(asv.absolutePath), file(ref.absolutePath), "ASV_tax.limittest", "Domain,Phylum" ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert process.errorReport.contains("has 2 distinct headers") }
+            )
+        }
+    }
+
+    test("UNITE headers distinct only before the fifth field: not stopped") {
+
+        config "./max_taxonomy_strings.config"
+
+        when {
+            params {
+                seed = 100
+                dada_min_boot = 50
+                dada_taxonomy_rc = false
+            }
+            process {
+                """
+                def rnd = new Random(1)
+                def seqs = (1..2).collect { (1..300).collect { "ACGT"[rnd.nextInt(4)] }.join() }
+                def dir = File.createTempDir()
+                def ref = new File(dir, "ref.fna")
+                ref.text = (1..10).collect { i -> ">Mortierella_alpina|KX\${i}|SH1.10FU|reps|Fungi;Mortierellomycota;\\n" + seqs[i % 2] }.join("\\n") + "\\n"
+                def asv = new File(dir, "ASV_seqs.fasta")
+                asv.text = [ ">ASV_1", seqs[0].substring(20, 270), "" ].join("\\n")
+                input[0] = [ "unitetest", file(asv.absolutePath), file(ref.absolutePath), "ASV_tax.unitetest", "Kingdom,Phylum" ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success }
+            )
+        }
+    }
+}

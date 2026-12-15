@@ -1,0 +1,5 @@
+driver,rank,taxon,target
+unite-fungi=8.3,Phylum,Ascomycota,unite-fungi=8.2
+unite-fungi=8.3,Phylum,Basidiomycota,SINTAX:unite-fungi=8.2
+unite-fungi=8.3,Phylum,Chytridiomycota,unite-fungi=8.2
+unite-fungi=8.3,,,VSEARCH-LCA:unite-fungi=8.2

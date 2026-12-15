@@ -8,6 +8,7 @@ process FORMAT_TAXONOMY_VSEARCH_LCA {
 
     input:
     path(database)
+    val(vsearch_lca_ref_taxonomy)
 
     output:
     path( "sintaxdb.fa.gz" )             , emit: db
@@ -35,12 +36,12 @@ process FORMAT_TAXONOMY_VSEARCH_LCA {
         """
     } else {
         """
-        ${params.vsearch_lca_ref_databases[params.vsearch_lca_ref_taxonomy]["fmtscript"]}
+        ${params.vsearch_lca_ref_databases[vsearch_lca_ref_taxonomy]["fmtscript"]}
 
-        echo -e "--vsearch_lca_ref_taxonomy: ${params.vsearch_lca_ref_taxonomy}\\n" >ref_taxonomy_vsearch_lca.txt
-        echo -e "Title: ${params.vsearch_lca_ref_databases[params.vsearch_lca_ref_taxonomy]["title"]}\\n" >>ref_taxonomy_vsearch_lca.txt
-        echo -e "Citation: ${params.vsearch_lca_ref_databases[params.vsearch_lca_ref_taxonomy]["citation"]}\\n" >>ref_taxonomy_vsearch_lca.txt
-        echo "All entries: ${params.vsearch_lca_ref_databases[params.vsearch_lca_ref_taxonomy]}" >>ref_taxonomy_vsearch_lca.txt
+        echo -e "--vsearch_lca_ref_taxonomy: ${vsearch_lca_ref_taxonomy}\\n" >ref_taxonomy_vsearch_lca.txt
+        echo -e "Title: ${params.vsearch_lca_ref_databases[vsearch_lca_ref_taxonomy]["title"]}\\n" >>ref_taxonomy_vsearch_lca.txt
+        echo -e "Citation: ${params.vsearch_lca_ref_databases[vsearch_lca_ref_taxonomy]["citation"]}\\n" >>ref_taxonomy_vsearch_lca.txt
+        echo "All entries: ${params.vsearch_lca_ref_databases[vsearch_lca_ref_taxonomy]}" >>ref_taxonomy_vsearch_lca.txt
 
         cat <<-END_VERSIONS > versions.yml
         "${task.process}":
@@ -49,4 +50,15 @@ process FORMAT_TAXONOMY_VSEARCH_LCA {
         END_VERSIONS
         """
     }
+
+    stub:
+    """
+    echo "" | gzip > sintaxdb.fa.gz
+    echo -e "--vsearch_lca_ref_taxonomy: ${vsearch_lca_ref_taxonomy}" > ref_taxonomy_vsearch_lca.txt
+
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        bash: stub
+    END_VERSIONS
+    """
 }

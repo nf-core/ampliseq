@@ -171,6 +171,15 @@ input:
   - val_used_taxonomy:
       type: string
       description: Taxonomy used downstream
+  - dada_ref_taxonomy:
+      type: string
+      description: Comma-separated DADA2 database keys, empty if none
+  - sintax_ref_taxonomy:
+      type: string
+      description: SINTAX database key, empty if none or custom
+  - vsearch_lca_ref_taxonomy:
+      type: string
+      description: VSEARCH-LCA database key, empty if none or custom
   - qiime2_filtertaxa:
       type: string
       description: ASV counts before and after QIIME2 taxa filtering

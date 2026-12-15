@@ -29,6 +29,9 @@ include { DOWNLOAD_REFERENCE as DOWNLOAD_REFERENCE_QIIME      } from '../modules
 include { DOWNLOAD_REFERENCE as DOWNLOAD_REFERENCE_SIDLE      } from '../modules/local/download_reference/main'
 include { DOWNLOAD_REFERENCE as DOWNLOAD_REFERENCE_SIDLE_TREE } from '../modules/local/download_reference/main'
 include { RENAME_RAW_DATA_FILES         } from '../modules/local/rename_raw_data_files/main'
+include { SEQTK_SIZE                       } from '../modules/nf-core/seqtk/size/main'
+include { SEQTK_SIZE as SEQTK_SIZE_CHOPPER_IN   } from '../modules/nf-core/seqtk/size/main'
+include { SEQTK_SIZE as SEQTK_SIZE_CHOPPER_OUT  } from '../modules/nf-core/seqtk/size/main'
 include { MERGE_STATS as MERGE_STATS_CUTADAPT } from '../modules/local/merge_stats/main'
 include { SAVONT_ASV                    } from '../modules/local/savont_asv/main'
 include { SAVONT_EXPORT                 } from '../modules/local/savont_export/main'
@@ -112,6 +115,10 @@ include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pi
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_ampliseq_pipeline'
 include { makeComplement         } from '../subworkflows/local/utils_nfcore_ampliseq_pipeline'
+include { parseConsolidationRules } from '../subworkflows/local/utils_nfcore_ampliseq_pipeline'
+include { consolidationRulesFile  } from '../subworkflows/local/utils_nfcore_ampliseq_pipeline'
+include { consolidationSources    } from '../subworkflows/local/utils_nfcore_ampliseq_pipeline'
+include { consolidationTaxlevels  } from '../subworkflows/local/utils_nfcore_ampliseq_pipeline'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -137,6 +144,9 @@ workflow AMPLISEQ {
     ch_expected_abundances // channel: [ path(expected_abundances) ] or empty
     ch_expected_profile    // channel: [ path(expected_profile) ] or empty
     ch_metadata_category   // channel: tokenized metadata_category, or empty
+    dada_ref_taxonomy        // string: DADA2 database key(s), comma-separated
+    sintax_ref_taxonomy      // string: SINTAX database key, or null
+    vsearch_lca_ref_taxonomy // string: VSEARCH-LCA database key, or null
 
     main:
     // set empty channels
@@ -159,6 +169,9 @@ workflow AMPLISEQ {
 
     trunclenf = params.trunclenf ?: 0
     trunclenr = params.trunclenr ?: 0
+
+    val_consolidation_rules   = params.consolidate_taxonomies == 'driver' ? parseConsolidationRules(params.consolidation_rules) : []
+    val_consolidation_sources = val_consolidation_rules ? consolidationSources(val_consolidation_rules) : []
     if ( !single_end && !params.illumina_pe_readthrough && (params.trunclenf == null || params.trunclenr == null) && !params.input_fasta ) {
         find_truncation_values = true
         log.warn "No DADA2 read truncation cutoffs were specified (`--trunclenf` & `--trunclenr`), therefore reads will be truncated where median quality drops below ${params.trunc_qmin} (defined by `--trunc_qmin`) but at least a fraction of ${params.trunc_rmin} (defined by `--trunc_rmin`) of the reads will be retained.\nThe chosen cutoffs do not account for required overlap for merging, therefore DADA2 might have poor merging efficiency or even fail.\nThe cutoffs are chosen before any quality score-based read truncation (using `--truncq`) is performed.\n"
@@ -176,7 +189,7 @@ workflow AMPLISEQ {
     }
 
     //only run QIIME2 downstream analysis when taxonomy is actually calculated and all required data is available
-    if ( !params.skip_taxonomy && !params.skip_qiime && !params.skip_qiime_downstream && (!params.skip_dada_taxonomy || params.sintax_ref_taxonomy || params.sintax_ref_tax_custom || params.vsearch_lca_ref_taxonomy || params.vsearch_lca_ref_tax_custom || params.qiime_ref_taxonomy || params.qiime_ref_tax_custom || params.qiime_classifier || params.kraken2_ref_taxonomy || params.kraken2_ref_tax_custom || params.multiregion) ) {
+    if ( !params.skip_taxonomy && !params.skip_qiime && !params.skip_qiime_downstream && (!params.skip_dada_taxonomy || sintax_ref_taxonomy || params.sintax_ref_tax_custom || vsearch_lca_ref_taxonomy || params.vsearch_lca_ref_tax_custom || params.qiime_ref_taxonomy || params.qiime_ref_tax_custom || params.qiime_classifier || params.kraken2_ref_taxonomy || params.kraken2_ref_tax_custom || params.multiregion) ) {
         run_qiime2 = true
     } else {
         run_qiime2 = false
@@ -239,12 +252,13 @@ workflow AMPLISEQ {
     //Filter empty files
     ch_reads_result =
         ch_input_reads.dump(tag:'ch_input_reads')
-            .branch { it ->
-                failed: it[0].single_end ? it[1].countFastq() < params.min_read_counts : it[1][0].countFastq() < params.min_read_counts || it[1][1].countFastq() < params.min_read_counts
+            .join( SEQTK_SIZE ( ch_input_reads ).size )
+            .branch { _meta, _reads, size ->
+                failed: size.readLines()*.tokenize('\t')*.first()*.toLong().min() < params.min_read_counts
                 passed: true }
-    ch_reads = ch_reads_result.passed
+    ch_reads = ch_reads_result.passed.map { meta, reads, _size -> [ meta, reads ] }
     ch_reads_result.failed
-        .map { meta, _reads -> [ meta.id ] }
+        .map { meta, _reads, _size -> [ meta.id ] }
         .collect()
         .subscribe { it ->
             def samples = it.join("\n")
@@ -320,9 +334,9 @@ workflow AMPLISEQ {
         }
         ch_dada_ref_taxonomy = channel.empty()
         val_dada_taxlevels = params.dada_assign_taxlevels ? "${params.dada_assign_taxlevels}" : ""
-    } else if (params.dada_ref_taxonomy && !params.skip_dada_taxonomy && !params.skip_taxonomy) {
+    } else if (dada_ref_taxonomy && !params.skip_dada_taxonomy && !params.skip_taxonomy) {
         //standard ref taxonomy input from params.dada_ref_taxonomy & conf/ref_databases.config
-        val_dada_ref_taxonomy_list = params.dada_ref_taxonomy.tokenize(',')*.trim()
+        val_dada_ref_taxonomy_list = dada_ref_taxonomy.tokenize(',')*.trim()
 
         // database files, kept paired with the database they belong to. Looked up from static config,
         // not derived from channel emission order, so this is safe even though DOWNLOAD_REFERENCE_DADA's
@@ -372,7 +386,7 @@ workflow AMPLISEQ {
     }
 
     //make sure that taxlevels adheres to requirements when mixed with addSpecies
-    if ( params.dada_ref_taxonomy && !params.skip_dada_addspecies && !params.skip_dada_taxonomy && !params.skip_taxonomy && val_dada_taxlevels ) {
+    if ( dada_ref_taxonomy && !params.skip_dada_addspecies && !params.skip_dada_taxonomy && !params.skip_taxonomy && val_dada_taxlevels ) {
         if ( !val_dada_taxlevels.endsWith(",Genus,Species") && !val_dada_taxlevels.endsWith(",Genus") ) {
             error("Incompatible settings: To use exact species annotations, taxonomic levels must end with `,Genus,Species` or `,Genus` but are currently `${val_dada_taxlevels}`. Taxonomic levels can be set with `--dada_assign_taxlevels`. Skip exact species annotations with `--skip_dada_addspecies`.\n")
         }
@@ -413,17 +427,17 @@ workflow AMPLISEQ {
         ch_sintax_ref_taxonomy = channel.fromPath(params.sintax_ref_tax_custom)
         val_sintax_ref_taxonomy = "user"
         val_sintax_taxlevels = params.sintax_assign_taxlevels ? "${params.sintax_assign_taxlevels}" : ""
-    } else if (params.sintax_ref_taxonomy && !params.skip_taxonomy) {
+    } else if (sintax_ref_taxonomy && !params.skip_taxonomy) {
         // database files
-        ch_sintax_ref_taxonomy_url = channel.fromList(params.sintax_ref_databases[params.sintax_ref_taxonomy]["file"])
+        ch_sintax_ref_taxonomy_url = channel.fromList(params.sintax_ref_databases[sintax_ref_taxonomy]["file"])
         ch_sintax_ref_taxonomy =
             params.ref_taxonomy_storage ? DOWNLOAD_REFERENCE_SINTAX( ch_sintax_ref_taxonomy_url ).db.collect() :
                 ch_sintax_ref_taxonomy_url.map { it -> file(it) }
         // name
-        val_sintax_ref_taxonomy = params.sintax_ref_taxonomy.replace('=','_').replace('.','_')
+        val_sintax_ref_taxonomy = sintax_ref_taxonomy.replace('=','_').replace('.','_')
         // taxlevels
-        val_sintax_taxlevels = params.sintax_ref_databases[params.sintax_ref_taxonomy]["taxlevels"] ?
-            params.sintax_ref_databases[params.sintax_ref_taxonomy]["taxlevels"] : ""
+        val_sintax_taxlevels = params.sintax_ref_databases[sintax_ref_taxonomy]["taxlevels"] ?
+            params.sintax_ref_databases[sintax_ref_taxonomy]["taxlevels"] : ""
     }
 
     // VSEARCH LCA
@@ -434,14 +448,14 @@ workflow AMPLISEQ {
     if (params.vsearch_lca_ref_tax_custom && !params.skip_taxonomy) {
         ch_vsearch_lca_ref_taxonomy = channel.fromPath(params.vsearch_lca_ref_tax_custom)
         val_vsearch_lca_ref_taxonomy = "user"
-    } else if (params.vsearch_lca_ref_taxonomy && !params.skip_taxonomy) {
-        ch_vsearch_lca_ref_taxonomy_url = channel.fromList(params.vsearch_lca_ref_databases[params.vsearch_lca_ref_taxonomy]["file"])
+    } else if (vsearch_lca_ref_taxonomy && !params.skip_taxonomy) {
+        ch_vsearch_lca_ref_taxonomy_url = channel.fromList(params.vsearch_lca_ref_databases[vsearch_lca_ref_taxonomy]["file"])
         ch_vsearch_lca_ref_taxonomy =
             params.ref_taxonomy_storage ? DOWNLOAD_REFERENCE_VSEARCH_LCA( ch_vsearch_lca_ref_taxonomy_url ).db.collect() :
                 ch_vsearch_lca_ref_taxonomy_url.map { it -> file(it) }
-        val_vsearch_lca_ref_taxonomy = params.vsearch_lca_ref_taxonomy.replace('=','_').replace('.','_')
-        val_vsearch_lca_taxlevels = params.vsearch_lca_ref_databases[params.vsearch_lca_ref_taxonomy]["taxlevels"] ?
-            params.vsearch_lca_ref_databases[params.vsearch_lca_ref_taxonomy]["taxlevels"] : ""
+        val_vsearch_lca_ref_taxonomy = vsearch_lca_ref_taxonomy.replace('=','_').replace('.','_')
+        val_vsearch_lca_taxlevels = params.vsearch_lca_ref_databases[vsearch_lca_ref_taxonomy]["taxlevels"] ?
+            params.vsearch_lca_ref_databases[vsearch_lca_ref_taxonomy]["taxlevels"] : ""
     }
 
     // KRAKEN2
@@ -474,8 +488,10 @@ workflow AMPLISEQ {
     val_dada_on = !params.skip_taxonomy && !params.skip_dada_taxonomy && val_dada_ref_taxonomy_list.size() > 0
     val_sintax_on = val_sintax_ref_taxonomy != "none"
     val_vsearch_lca_on = val_vsearch_lca_ref_taxonomy != "none"
-    val_consolidate_tools = params.consolidate_taxonomies == 'most-specific' && [ val_dada_on, val_sintax_on, val_vsearch_lca_on ].count { on -> on } > 1
-    val_consolidate_taxlevels = val_dada_on ? val_dada_taxlevels : ( val_sintax_on ? val_sintax_taxlevels : val_vsearch_lca_taxlevels )
+    val_consolidate_driver = val_consolidation_rules.size() > 0
+    val_consolidate_tools = val_consolidate_driver || ( params.consolidate_taxonomies == 'most-specific' && [ val_dada_on, val_sintax_on, val_vsearch_lca_on ].count { on -> on } > 1 )
+    val_consolidate_taxlevels = val_consolidate_driver ? consolidationTaxlevels(val_consolidation_sources[0]) :
+        ( val_dada_on ? val_dada_taxlevels : ( val_sintax_on ? val_sintax_taxlevels : val_vsearch_lca_taxlevels ) )
     ch_tax_to_consolidate = channel.empty()
 
     //
@@ -508,9 +524,11 @@ workflow AMPLISEQ {
         CHOPPER ( ch_reads_trimming, [] )
 
         // Count reads of input and output files
-        ch_stats_chopper = ch_reads_trimming
-            .map { meta, fastq -> [meta.id, fastq.countFastq()] }
-            .join( CHOPPER.out.fastq.map { meta, fastq -> [meta.id, fastq.countFastq()]}, by: 0 )
+        SEQTK_SIZE_CHOPPER_IN ( ch_reads_trimming )
+        SEQTK_SIZE_CHOPPER_OUT ( CHOPPER.out.fastq )
+        ch_stats_chopper = SEQTK_SIZE_CHOPPER_IN.out.size
+            .map { meta, size -> [meta.id, size.readLines()[0].tokenize('\t')[0]] }
+            .join( SEQTK_SIZE_CHOPPER_OUT.out.size.map { meta, size -> [meta.id, size.readLines()[0].tokenize('\t')[0]] }, by: 0 )
             .collectFile(keepHeader: true, skip: 1, sort: true, cache: true) { sample, read_counts_in, read_counts_out ->
                 ["chopper_readcounts.tsv", "sample\tchopper_input\tchopper_output\n${sample}\t${read_counts_in}\t${read_counts_out}\n"] }
         ch_stats = ch_stats_chopper
@@ -518,13 +536,15 @@ workflow AMPLISEQ {
         // Filter samples for sufficient reads
         ch_reads_trimming_check =
             CHOPPER.out.fastq
-                .branch { it ->
-                    failed: it[1].countFastq() < params.min_read_counts
+                .join( SEQTK_SIZE_CHOPPER_OUT.out.size )
+                .branch { _meta, _reads, size ->
+                    failed: size.readLines()[0].tokenize('\t')[0].toLong() < params.min_read_counts
                     passed: true }
         ch_reads_trimming = ch_reads_trimming_check.passed
+            .map { meta, reads, _size -> [ meta, reads ] }
             .ifEmpty { error("No sample has enough reads (>=$params.min_read_counts) after filtering with Chopper. This dataset may have too low read quality to be analysed properly. Adjust the threshold with `--min_read_counts` or the filtering with `--skip_chopper`.") }
         ch_reads_trimming_check.failed
-            .map { meta, _reads -> [ meta.id ] }
+            .map { meta, _reads, _size -> [ meta.id ] }
             .collect()
             .subscribe { it ->
                 def samples = it.join("\n")
@@ -638,6 +658,7 @@ workflow AMPLISEQ {
 
         //merge if several runs, otherwise just publish
         DADA2_MERGE (
+            single_end,
             DADA2_STATS.out.stats.map { _meta, stats -> stats }.collect(),
             DADA2_RMCHIMERA.out.rds.map { _meta, rds -> rds }.collect() )
 
@@ -721,6 +742,7 @@ workflow AMPLISEQ {
     DECONTAM (
         ch_asv_table,
         ch_decontam_metadata,
+        params.decontam,
         params.decontam_decontaminate_method,
         params.decontam_decontaminate_threshold,
         params.decontam_notcontaminant_threshold
@@ -881,14 +903,15 @@ workflow AMPLISEQ {
             ch_dada2_taxonomy_wf.tax.map { db_key, f -> [ classifier: "DADA2", database: db_key.replace('=','_').replace('.','_'), db_order: val_dada_ref_taxonomy_list.indexOf(db_key), file: f ] }
         )
         // single taxonomy for every other downstream consumer
-        if (params.consolidate_taxonomies != 'first' && val_dada_ref_taxonomy_list.size() > 1) {
+        if (params.consolidate_taxonomies in ['most-specific', 'score'] && val_dada_ref_taxonomy_list.size() > 1) {
             CONSOLIDATE_TAXONOMY (
                 ch_dada2_taxonomy_wf.tax.map { db_key, f -> [ db_order: val_dada_ref_taxonomy_list.indexOf(db_key), file: f ] }.toList()
                     .map { tables -> tables.sort(false) { table -> table.db_order }.collect { table -> table.file } },
                 params.consolidate_taxonomies,
                 val_dada_ref_taxonomy_list.collect { db_key -> "DADA2:" + db_key.replace('=','_').replace('.','_') }.join(','),
                 val_dada_taxlevels,
-                "ASV_tax.consolidated.${params.consolidate_taxonomies}.tsv"
+                "ASV_tax.consolidated.${params.consolidate_taxonomies}.tsv",
+                []
             )
             ch_dada2_tax = CONSOLIDATE_TAXONOMY.out.tsv
             ch_tax_tsv = ch_tax_tsv.mix( ch_dada2_tax.map { f -> [ [database: "consolidated_${params.consolidate_taxonomies}", classifier:"DADA2"], f ] } )
@@ -924,11 +947,12 @@ workflow AMPLISEQ {
     }
 
     // SINTAX
-    if (!params.skip_taxonomy && (params.sintax_ref_taxonomy || params.sintax_ref_tax_custom)) {
+    if (!params.skip_taxonomy && (sintax_ref_taxonomy || params.sintax_ref_tax_custom)) {
         ch_sintax_tax =
             SINTAX_TAXONOMY_WF (
                 ch_sintax_ref_taxonomy.collect(),
                 val_sintax_ref_taxonomy,
+                sintax_ref_taxonomy ?: '',
                 ch_fasta,
                 ch_full_fasta,
                 val_sintax_taxlevels
@@ -941,10 +965,11 @@ workflow AMPLISEQ {
     }
 
     // VSEARCH LCA
-    if (!params.skip_taxonomy && (params.vsearch_lca_ref_tax_custom || params.vsearch_lca_ref_taxonomy)) {
+    if (!params.skip_taxonomy && (params.vsearch_lca_ref_tax_custom || vsearch_lca_ref_taxonomy)) {
         VSEARCH_LCA_TAXONOMY_WF (
             ch_vsearch_lca_ref_taxonomy.collect(),
             val_vsearch_lca_ref_taxonomy,
+            vsearch_lca_ref_taxonomy ?: '',
             ch_fasta,
             ch_full_fasta,
             val_vsearch_lca_taxlevels,
@@ -968,8 +993,16 @@ workflow AMPLISEQ {
             params.consolidate_taxonomies,
             ch_tax_to_consolidate_sorted.map { tables -> tables.collect { table -> "${table.classifier}:${table.database}" }.join(',') },
             val_consolidate_taxlevels,
-            "ASV_tax.consolidated_across_classifiers.${params.consolidate_taxonomies}.tsv"
+            "ASV_tax.consolidated_across_classifiers.${params.consolidate_taxonomies}.tsv",
+            val_consolidate_driver ? consolidationRulesFile(params.consolidation_rules) : []
         )
+        CONSOLIDATE_TAXONOMY_TOOLS.out.rule_counts.subscribe { counts ->
+            def rows = counts.readLines().collect { line -> line.split('\t', -1) as List }
+            def unused = rows.drop(1).findAll { row -> row[0] != 'no rule' && row[rows[0].indexOf('asvs')] == '0' }
+            if (unused) {
+                log.warn "Consolidation rule(s) that no ASV matched: " + unused.collect { row -> "${row[0]} (${row[1]}, ${row[2] ?: 'any rank'} ${row[3]} -> ${row[4]})" }.join('; ')
+            }
+        }
         ch_consolidated_tax = CONSOLIDATE_TAXONOMY_TOOLS.out.tsv
         ch_tax_tsv = ch_tax_tsv.mix( ch_consolidated_tax.map { f -> [ [database: params.consolidate_taxonomies, classifier:"CONSOLIDATED-ACROSS-CLASSIFIERS"], f ] } )
         ch_tax_for_robject = ch_tax_for_robject.mix( ch_consolidated_tax.map { f -> [ "consolidated_across_classifiers", file(f) ] } )
@@ -1177,11 +1210,11 @@ workflow AMPLISEQ {
             log.info "Use taxonomy classification consolidated across classifiers"
             val_used_taxonomy = "consolidated (" + [ val_dada_on ? "DADA2" : null, val_sintax_on ? "SINTAX" : null, val_vsearch_lca_on ? "VSEARCH LCA" : null ].findAll { name -> name }.join(", ") + ")"
             ch_tax = QIIME2_INTAX ( ch_consolidated_tax, "parse_dada2_taxonomy.r" ).qza
-        } else if ( params.dada_ref_taxonomy && !params.skip_dada_taxonomy ) {
+        } else if ( dada_ref_taxonomy && !params.skip_dada_taxonomy ) {
             log.info "Use DADA2 taxonomy classification"
             val_used_taxonomy = "DADA2"
             ch_tax = QIIME2_INTAX ( ch_dada2_tax, "parse_dada2_taxonomy.r" ).qza
-        } else if ( params.sintax_ref_taxonomy || params.sintax_ref_tax_custom ) {
+        } else if ( sintax_ref_taxonomy || params.sintax_ref_tax_custom ) {
             log.info "Use SINTAX taxonomy classification"
             val_used_taxonomy = "SINTAX"
             ch_tax = QIIME2_INTAX ( ch_sintax_tax, "parse_dada2_taxonomy.r" ).qza
@@ -1193,7 +1226,7 @@ workflow AMPLISEQ {
             log.info "Use QIIME2 taxonomy classification"
             val_used_taxonomy = "QIIME2"
             ch_tax = QIIME2_TAXONOMY.out.qza
-        } else if ( params.vsearch_lca_ref_tax_custom || params.vsearch_lca_ref_taxonomy ) {
+        } else if ( params.vsearch_lca_ref_tax_custom || vsearch_lca_ref_taxonomy ) {
             log.info "Use VSEARCH LCA taxonomy classification"
             val_used_taxonomy = "VSEARCH LCA"
             ch_tax = QIIME2_INTAX ( ch_vsearch_lca_tax, "parse_dada2_taxonomy.r" ).qza
@@ -1295,7 +1328,7 @@ workflow AMPLISEQ {
     // MODULE: Predict functional potential of a bacterial community from marker genes with Picrust2
     //
     if ( params.picrust ) {
-        if ( run_qiime2 && !params.skip_abundance_tables && ( params.dada_ref_taxonomy || params.qiime_ref_taxonomy || params.qiime_ref_tax_custom || params.qiime_classifier || params.sintax_ref_taxonomy || params.sintax_ref_tax_custom || params.vsearch_lca_ref_taxonomy || params.vsearch_lca_ref_tax_custom || params.kraken2_ref_taxonomy || params.kraken2_ref_tax_custom ) && !params.skip_taxonomy ) {
+        if ( run_qiime2 && !params.skip_abundance_tables && ( dada_ref_taxonomy || params.qiime_ref_taxonomy || params.qiime_ref_tax_custom || params.qiime_classifier || sintax_ref_taxonomy || params.sintax_ref_tax_custom || vsearch_lca_ref_taxonomy || params.vsearch_lca_ref_tax_custom || params.kraken2_ref_taxonomy || params.kraken2_ref_tax_custom ) && !params.skip_taxonomy ) {
             PICRUST ( QIIME2_EXPORT.out.abs_fasta, QIIME2_EXPORT.out.abs_tsv, "QIIME2", "This Picrust2 analysis is based on filtered reads from QIIME2" )
         } else {
             PICRUST ( ch_fasta, ch_asv_table, "DADA2", "This Picrust2 analysis is based on unfiltered reads from DADA2" )
@@ -1463,10 +1496,10 @@ workflow AMPLISEQ {
             params.filter_codons ? FILTER_CODONS.out.fasta.ifEmpty( [] ) : [],
             params.filter_codons ? FILTER_CODONS.out.stats.ifEmpty( [] ) : [],
             params.cut_its != "none" ? ch_its_summary.ifEmpty( [] ) : [],
-            !params.skip_taxonomy && params.dada_ref_taxonomy && !params.skip_dada_taxonomy ? ch_dada2_tax.ifEmpty( [] ) : [],
-            !params.skip_taxonomy && params.dada_ref_taxonomy && !params.skip_dada_taxonomy ? ch_dada2_cut_tax.ifEmpty( [[],[]] ) : [[],[]],
-            !params.skip_taxonomy && (params.sintax_ref_taxonomy || params.sintax_ref_tax_custom) ? ch_sintax_tax.ifEmpty( [] ) : [],
-            !params.skip_taxonomy && (params.vsearch_lca_ref_tax_custom || params.vsearch_lca_ref_taxonomy) ? ch_vsearch_lca_tax.ifEmpty( [] ) : [],
+            !params.skip_taxonomy && dada_ref_taxonomy && !params.skip_dada_taxonomy ? ch_dada2_tax.ifEmpty( [] ) : [],
+            !params.skip_taxonomy && dada_ref_taxonomy && !params.skip_dada_taxonomy ? ch_dada2_cut_tax.ifEmpty( [[],[]] ) : [[],[]],
+            !params.skip_taxonomy && (sintax_ref_taxonomy || params.sintax_ref_tax_custom) ? ch_sintax_tax.ifEmpty( [] ) : [],
+            !params.skip_taxonomy && (params.vsearch_lca_ref_tax_custom || vsearch_lca_ref_taxonomy) ? ch_vsearch_lca_tax.ifEmpty( [] ) : [],
             val_consolidate_tools ? ch_consolidated_tax.ifEmpty( [] ) : [],
             !params.skip_taxonomy && ( params.kraken2_ref_taxonomy || params.kraken2_ref_tax_custom ) ? KRAKEN2_TAXONOMY_WF.out.tax_tsv.ifEmpty( [] ) : [],
             !params.skip_taxonomy && params.pplace_tree ? ch_pplace_tax.ifEmpty( [] ) : [],
@@ -1474,6 +1507,9 @@ workflow AMPLISEQ {
             !params.skip_taxonomy && ( params.qiime_ref_taxonomy || params.qiime_ref_tax_custom || params.qiime_classifier ) && run_qiime2_taxonomy ? QIIME2_TAXONOMY.out.tsv.ifEmpty( [] ) : [],
             run_qiime2,
             run_qiime2 ? val_used_taxonomy : "",
+            dada_ref_taxonomy ?: '',
+            sintax_ref_taxonomy ?: '',
+            vsearch_lca_ref_taxonomy ?: '',
             run_qiime2 && ( params.exclude_taxa != "none" || params.min_frequency != 1 || params.min_samples != 1 ) ? ch_asv_table.countLines()+","+QIIME2_TABLEFILTERTAXA.out.tsv.countLines() : "",
             run_qiime2 && ( params.exclude_taxa != "none" || params.min_frequency != 1 || params.min_samples != 1 ) ? FILTER_STATS.out.tsv.ifEmpty( [] ) : [],
             run_qiime2 && !params.skip_barplot ? QIIME2_BARPLOT.out.folder.ifEmpty( [] ) : [],

@@ -12,7 +12,7 @@
 [![Cite with Zenodo](http://img.shields.io/badge/DOI-10.5281/zenodo.1493841-1073c8?labelColor=000000)](https://doi.org/10.5281/zenodo.1493841)[![Cite Publication](https://img.shields.io/badge/Cite%20Us!-Cite%20Publication-important?labelColor=000000)](https://doi.org/10.3389/fmicb.2020.550420)
 
 [![Nextflow](https://img.shields.io/badge/version-%E2%89%A526.04.0-green?style=flat&logo=nextflow&logoColor=white&color=%230DC09D&link=https%3A%2F%2Fnextflow.io)](https://www.nextflow.io/)
-[![nf-core template version](https://img.shields.io/badge/nf--core_template-4.1.0-green?style=flat&logo=nfcore&logoColor=white&color=%2324B064&link=https%3A%2F%2Fnf-co.re)](https://github.com/nf-core/tools/releases/tag/4.1.0)
+[![nf-core template version](https://img.shields.io/badge/nf--core_template-4.2.2-green?style=flat&logo=nfcore&logoColor=white&color=%2324B064&link=https%3A%2F%2Fnf-co.re)](https://github.com/nf-core/tools/releases/tag/4.2.2)
 [![run with conda](http://img.shields.io/badge/run%20with-conda-3EB049?labelColor=000000&logo=anaconda)](https://docs.conda.io/en/latest/)
 [![run with docker](https://img.shields.io/badge/run%20with-docker-0db7ed?labelColor=000000&logo=docker)](https://www.docker.com/)
 [![run with singularity](https://img.shields.io/badge/run%20with-singularity-1d355c.svg?labelColor=000000)](https://sylabs.io/docs/)
@@ -52,7 +52,7 @@ Depending on the sequencing technology and parameters, the pipeline performs the
 - Optional extraction of the ITS region ([ITSx](https://besjournals.onlinelibrary.wiley.com/doi/10.1111/2041-210X.12073) or [ITSxRust](https://doi.org/10.64898/2026.02.25.707950))
 - Phylogenetic placement ([EPA-NG](https://github.com/Pbdas/epa-ng))
 - Taxonomical classification using DADA2; alternatives are [SINTAX](https://doi.org/10.1101/074161), [VSEARCH/LCA](https://peerj.com/articles/2584/), [Kraken2](https://doi.org/10.1186/s13059-019-1891-0), and [QIIME2](https://www.nature.com/articles/s41587-019-0209-9); multi-region data (e.g. 5R) is analysed with [Sidle](https://doi.org/10.1101/2021.03.23.436606)
-- Optional consolidation of the taxonomies from several reference databases and classifiers into one
+- Optional, experimental consolidation of the taxonomies from several reference databases and classifiers into one
 - Excludes unwanted taxa, produces absolute and relative feature/taxa count tables and plots, plots alpha rarefaction curves, computes alpha and beta diversity indices and plots thereof ([QIIME2](https://www.nature.com/articles/s41587-019-0209-9))
 - Optional differential abundance analysis ([ANCOM](https://pubmed.ncbi.nlm.nih.gov/26028277/), [ANCOM-BC](https://pubmed.ncbi.nlm.nih.gov/32665548/) and [ANCOM-BC2](https://pubmed.ncbi.nlm.nih.gov/38158428/), QIIME2)
 - Optional functional prediction ([PICRUSt2](https://pubmed.ncbi.nlm.nih.gov/32483366/))
@@ -107,7 +107,7 @@ nf-core/ampliseq was originally written by Daniel Straub ([@d4straub](https://gi
 
 We thank the following people for their extensive assistance in the development of this pipeline (in alphabetical order):
 
-[Adam Bennett](https://github.com/a4000), [Diego Brambilla](https://github.com/DiegoBrambilla), [Emelie Nilsson](https://github.com/emnilsson), [Jeanette Tångrot](https://github.com/jtangrot), [Lokeshwaran Manoharan](https://github.com/lokeshbio), [Marissa Dubbelaar](https://github.com/marissaDubbelaar), [Sabrina Krakau](https://github.com/skrakau), [Sam Minot](https://github.com/sminot), [Till Englert](https://github.com/tillenglert)
+[Aaron O'Brien](https://github.com/ayobi), [Adam Bennett](https://github.com/a4000), [Diego Brambilla](https://github.com/DiegoBrambilla), [Emelie Nilsson](https://github.com/emnilsson), [Jeanette Tångrot](https://github.com/jtangrot), [Joachim Fritscher](https://github.com/4less), [John Sundh](https://github.com/johnne), [Lokeshwaran Manoharan](https://github.com/lokeshbio), [Maria Antonia Saracco](https://github.com/antoniasaracco), [Marissa Dubbelaar](https://github.com/marissaDubbelaar), [Matthew Marshall](https://github.com/MatthewJM96), [Maxime U Garcia](https://github.com/maxulysse), [Pieter Provoost](https://github.com/pieterprovoost), [Sabrina Krakau](https://github.com/skrakau), [Sam Minot](https://github.com/sminot), [Sateesh Peri](https://github.com/sateeshperi), [stev004](https://github.com/stev004), [Thomas Weber](https://github.com/weber8thomas), [Thom Griffioen](https://github.com/ebete), [Till Englert](https://github.com/tillenglert), [Tom Brekke](https://github.com/tom-brekke), [Zack Mudge](https://github.com/zmudge3)
 
 ## Contributions and Support
 

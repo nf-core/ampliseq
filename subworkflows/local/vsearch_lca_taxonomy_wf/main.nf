@@ -10,13 +10,14 @@ workflow VSEARCH_LCA_TAXONOMY_WF {
     take:
     ch_ref_taxonomy
     val_ref_taxonomy
+    vsearch_lca_ref_taxonomy
     ch_fasta
     ch_full_fasta
     vsearch_lca_taxlevels
     vsearch_lca_id
 
     main:
-    FORMAT_TAXONOMY_VSEARCH_LCA ( ch_ref_taxonomy )
+    FORMAT_TAXONOMY_VSEARCH_LCA ( ch_ref_taxonomy, vsearch_lca_ref_taxonomy )
     ch_lca_db = FORMAT_TAXONOMY_VSEARCH_LCA.out.db
 
     if (params.cut_its == "none") {

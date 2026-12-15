@@ -22,10 +22,21 @@ process DADA2_TAXONOMY {
         'c("' + taxlevels_input.split(",").join('","') + '")' :
         'c("Kingdom", "Phylum", "Class", "Order", "Family", "Genus", "Species")'
     def seed = task.ext.seed ?: '100'
+    def max_strings = task.ext.max_taxonomy_strings ?: 65535
     """
     #!/usr/bin/env Rscript
     suppressPackageStartupMessages(library(dada2))
     set.seed($seed) # Initialize random number generator for reproducibility
+
+    # Counted as assignTaxonomy() does: in UNITE (fungi/eukaryote) headers, only the fifth |-separated field is the taxonomy
+    ref_tax <- trimws(Biostrings::fasta.index(\"$database\")\$desc)
+    if (all(grepl("FU\\\\|re[pf]s", ref_tax[1:10]))) ref_tax <- sapply(strsplit(ref_tax, "\\\\|"), function(x) x[5])
+    n_strings <- length(unique(ref_tax))
+    if (n_strings > $max_strings) {
+        stop(paste0("The reference $database has ", n_strings, " distinct headers. ",
+            "DADA2 assignTaxonomy returns wrong taxa without an error for more than $max_strings (https://github.com/benjjneb/dada2/issues/2222). ",
+            "End the headers at genus, and assign species with addSpecies (for --dada_ref_tax_custom, give them with --dada_ref_tax_custom_sp)."))
+    }
 
     taxlevels <- $taxlevels
 
@@ -75,5 +86,17 @@ process DADA2_TAXONOMY {
 
     write.table('assignTaxonomy\t$args\ntaxlevels\t$taxlevels\nseed\t$seed', file = "assignTaxonomy${outfile}.args.txt", row.names = FALSE, col.names = FALSE, quote = FALSE, na = '')
     writeLines(c("\\"${task.process}\\":", paste0("    R: ", paste0(R.Version()[c("major","minor")], collapse = ".")),paste0("    dada2: ", packageVersion("dada2")) ), "versions.yml")
+    """
+
+    stub:
+    """
+    echo -e "ASV_ID\tKingdom\tPhylum\tClass\tOrder\tFamily\tGenus\tconfidence\tsequence" > ${fasta.baseName}${outfile}.tsv
+    touch ${fasta.baseName}${outfile}.rds
+    echo -e "assignTaxonomy\tstub" > assignTaxonomy${outfile}.args.txt
+
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        dada2: stub
+    END_VERSIONS
     """
 }

@@ -47,6 +47,7 @@ params:
     dada_min_boot: ""
     cut_its: FALSE
     dada2_ref_tax_title: FALSE
+    dada2_ref_tax_shown: FALSE
     qiime2_ref_tax_title: FALSE
     sintax_cutoff: ""
     sintax_ref_tax_title: FALSE
@@ -1135,8 +1136,13 @@ cat("## DADA2\n")
 # indicate reference taxonomy
 if ( !isFALSE(params$dada2_ref_tax_title) ) {
     cat("The taxonomic classification was performed by [DADA2](https://pubmed.ncbi.nlm.nih.gov/27214047/)
-        using the database: `", params$dada2_ref_tax_title, "`.
+        using the ", ifelse(isFALSE(params$dada2_ref_tax_shown), "database", "databases"), ": `", params$dada2_ref_tax_title, "`.
         More details about the reference taxonomy database can be found in the ['Methods section'](#methods).", sep = "")
+    if ( !isFALSE(params$dada2_ref_tax_shown) ) {
+        cat(" The results below are those of the first database, `", params$dada2_ref_tax_shown, "`. ",
+            "The tables of the other databases are in folder [dada2](../dada2), ",
+            "and the taxonomy consolidated by the rules table is described below.", sep = "")
+    }
 } else {
     cat("The taxonomic classification was performed by DADA2 using a custom database ",
             "provided by the user.", sep = "")
@@ -1437,7 +1443,9 @@ asv_tax <- read.table(params$consolidated_taxonomy, header = TRUE, sep = "\t", c
 winners <- paste(asv_tax$classifier, asv_tax$database, sep = ": ")[!is.na(asv_tax$classifier) & asv_tax$classifier != ""]
 winner_counts <- table(winners)
 winner_counts_str <- paste0("`", names(winner_counts), "` (", winner_counts, " ASVs)", collapse = ", ")
-cat("The taxonomy of each ASV was taken from the classifier and database that resolved the most taxonomic levels: ",
+by_rules <- grepl("[.]driver[.]tsv$", params$consolidated_taxonomy)
+cat("The taxonomy of each ASV was taken from the classifier and database ",
+    if (by_rules) "that the consolidation rules assigned it to: " else "that resolved the most taxonomic levels: ",
     winner_counts_str, ". ", sum(is.na(asv_tax$classifier) | asv_tax$classifier == ""), " ASVs were not classified by any of them.\n\n", sep = "")
 
 # Calculate the classified numbers/percent of asv
@@ -2242,7 +2250,10 @@ if ( !isFALSE(params$sintax_ref_tax_title) ) {
     methods_taxonomic_classification <- c(methods_taxonomic_classification,
         paste("SINTAX with a user provided database", sep=""))
 }
-if (!isFALSE(params$vsearch_lca_taxonomy)) {
+if ( !isFALSE(params$vsearch_lca_ref_tax_title) ) {
+    methods_taxonomic_classification <- c(methods_taxonomic_classification,
+        paste("VSEARCH usearch_global with --lcaout and the database '",params$vsearch_lca_ref_tax_title,"' (`", params$vsearch_lca_ref_tax_citation,"`)", sep=""))
+} else if (!isFALSE(params$vsearch_lca_taxonomy)) {
     methods_taxonomic_classification <- c(methods_taxonomic_classification,
         paste("VSEARCH usearch_global with --lcaout and a user provided reference database", sep=""))
 }

@@ -19,7 +19,7 @@ input:
       description: Taxonomy tables (TSV) in the DADA2-like wide format, one per classifier and database
   - method:
       type: string
-      description: "Consolidation method: first, most-specific or score"
+      description: "Consolidation method: most-specific, score or driver"
   - sources:
       type: string
       description: Comma-separated CLASSIFIER:database entries, one per file, in the order of the files and in priority order
@@ -29,12 +29,20 @@ input:
   - outfile:
       type: string
       description: Name of the output table
+  - rules:
+      type: file
+      description: Rules table (CSV with columns driver, rank, taxon, target) for the driver method, otherwise empty
 output:
   tsv:
     - outfile:
         type: file
         description: Consolidated taxonomy table (TSV)
         pattern: outfile
+  rule_counts:
+    - "*.rule_counts.tsv":
+        type: file
+        description: Number of ASVs per rule, and how many of them took the target's classification (driver method only)
+        pattern: "*.rule_counts.tsv"
   versions_consolidate_taxonomy:
     - versions.yml:
         type: file

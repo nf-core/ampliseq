@@ -16,6 +16,9 @@ input:
   - database:
       type: file
       description: Reference database files
+  - vsearch_lca_ref_taxonomy:
+      type: string
+      description: Key of the database in `--vsearch_lca_ref_taxonomy`, empty with a custom database
 output:
   db:
     - sintaxdb.fa.gz:

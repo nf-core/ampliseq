@@ -8,6 +8,7 @@ process FORMAT_TAXONOMY_SINTAX {
 
     input:
     path(database)
+    val(sintax_ref_taxonomy)
 
     output:
     path( "sintaxdb.fa.gz" )        , emit: db
@@ -35,12 +36,12 @@ process FORMAT_TAXONOMY_SINTAX {
         """
     } else {
         """
-        ${params.sintax_ref_databases[params.sintax_ref_taxonomy]["fmtscript"]}
+        ${params.sintax_ref_databases[sintax_ref_taxonomy]["fmtscript"]}
 
-        echo -e "--sintax_ref_taxonomy: ${params.sintax_ref_taxonomy}\\n" >ref_taxonomy_sintax.txt
-        echo -e "Title: ${params.sintax_ref_databases[params.sintax_ref_taxonomy]["title"]}\\n" >>ref_taxonomy_sintax.txt
-        echo -e "Citation: ${params.sintax_ref_databases[params.sintax_ref_taxonomy]["citation"]}\\n" >>ref_taxonomy_sintax.txt
-        echo "All entries: ${params.sintax_ref_databases[params.sintax_ref_taxonomy]}" >>ref_taxonomy_sintax.txt
+        echo -e "--sintax_ref_taxonomy: ${sintax_ref_taxonomy}\\n" >ref_taxonomy_sintax.txt
+        echo -e "Title: ${params.sintax_ref_databases[sintax_ref_taxonomy]["title"]}\\n" >>ref_taxonomy_sintax.txt
+        echo -e "Citation: ${params.sintax_ref_databases[sintax_ref_taxonomy]["citation"]}\\n" >>ref_taxonomy_sintax.txt
+        echo "All entries: ${params.sintax_ref_databases[sintax_ref_taxonomy]}" >>ref_taxonomy_sintax.txt
 
         cat <<-END_VERSIONS > versions.yml
         "${task.process}":
@@ -49,4 +50,15 @@ process FORMAT_TAXONOMY_SINTAX {
         END_VERSIONS
         """
     }
+
+    stub:
+    """
+    echo "" | gzip > sintaxdb.fa.gz
+    echo -e "--sintax_ref_taxonomy: ${sintax_ref_taxonomy}" > ref_taxonomy_sintax.txt
+
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        bash: stub
+    END_VERSIONS
+    """
 }

@@ -10,9 +10,6 @@ nextflow_process {
     test("Greengenes2: gzipped assignTaxonomy.fna.gz from the DADA2 script is converted") {
 
         when {
-            params {
-                sintax_ref_taxonomy = "greengenes2"
-            }
             process {
                 """
                 def dir = File.createTempDir()
@@ -27,6 +24,7 @@ nextflow_process {
                 def gz = new File(dir, plain.name + ".gz")
                 gz.withOutputStream { out -> new java.util.zip.GZIPOutputStream(out).withCloseable { it << plain.bytes } }
                 input[0] = file(gz.absolutePath)
+                input[1] = "greengenes2"
                 """
             }
         }
@@ -48,7 +46,6 @@ nextflow_process {
 
         when {
             params {
-                sintax_ref_taxonomy = "plain"
                 sintax_ref_databases = [ plain: [
                     title: "plain", citation: "none", dbversion: "none",
                     fmtscript: "cp db.fna assignTaxonomy.fna && taxref_reformat_dada2_to_sintax.sh"
@@ -67,6 +64,7 @@ nextflow_process {
                     ""
                 ].join("\\n")
                 input[0] = file(f.absolutePath)
+                input[1] = "plain"
                 """
             }
         }
@@ -88,7 +86,6 @@ nextflow_process {
 
         when {
             params {
-                sintax_ref_taxonomy = "plain"
                 sintax_ref_databases = [ plain: [
                     title: "plain", citation: "none", dbversion: "none",
                     fmtscript: "cp db.fna assignTaxonomy.fna && taxref_reformat_dada2_to_sintax.sh"
@@ -99,6 +96,7 @@ nextflow_process {
                 def f = new File(File.createTempDir(), "db.fna")
                 f.text = [ ">A;B;C;D;E;F;G;H;I;J;", "AAAA", ">A;B;", "CCCC", "" ].join("\\n")
                 input[0] = file(f.absolutePath)
+                input[1] = "plain"
                 """
             }
         }
@@ -112,7 +110,6 @@ nextflow_process {
 
         when {
             params {
-                sintax_ref_taxonomy = "plain"
                 sintax_ref_databases = [ plain: [
                     title: "plain", citation: "none", dbversion: "none",
                     fmtscript: "cp db.fna assignTaxonomy.fna && taxref_reformat_dada2_to_sintax.sh"
@@ -123,6 +120,7 @@ nextflow_process {
                 def f = new File(File.createTempDir(), "db.fna")
                 f.text = ""
                 input[0] = file(f.absolutePath)
+                input[1] = "plain"
                 """
             }
         }
@@ -135,9 +133,6 @@ nextflow_process {
     test("MIDORI2: the CO1 file in uniq/ is taken from the zip holding every gene") {
 
         when {
-            params {
-                sintax_ref_taxonomy = "midori2-co1"
-            }
             process {
                 """
                 def zip = new File(File.createTempDir(), "MIDORI2_GB273_SINTAX.zip")
@@ -155,6 +150,7 @@ nextflow_process {
                     }
                 }
                 input[0] = file(zip.absolutePath)
+                input[1] = "midori2-co1"
                 """
             }
         }
@@ -172,9 +168,6 @@ nextflow_process {
     test("MIDORI2 GB270 uses the same extraction") {
 
         when {
-            params {
-                sintax_ref_taxonomy = "midori2-co1=gb270"
-            }
             process {
                 """
                 def zip = new File(File.createTempDir(), "MIDORI2_GB270_SINTAX.zip")
@@ -192,6 +185,7 @@ nextflow_process {
                     }
                 }
                 input[0] = file(zip.absolutePath)
+                input[1] = "midori2-co1=gb270"
                 """
             }
         }
@@ -209,9 +203,6 @@ nextflow_process {
     test("MIDORI2: a zip without a CO1 file fails the task") {
 
         when {
-            params {
-                sintax_ref_taxonomy = "midori2-co1"
-            }
             process {
                 """
                 def zip = new File(File.createTempDir(), "MIDORI2_GB273_SINTAX.zip")
@@ -228,6 +219,7 @@ nextflow_process {
                     }
                 }
                 input[0] = file(zip.absolutePath)
+                input[1] = "midori2-co1"
                 """
             }
         }

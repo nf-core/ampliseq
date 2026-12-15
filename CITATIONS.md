@@ -20,6 +20,10 @@
 
   > Marcel, M. Cutadapt removes adapter sequences from high-throughput sequencing reads. EMBnet. journal 17.1 (2011): pp-10. doi: 10.14806/ej.17.1.200.
 
+- [Seqtk](https://github.com/lh3/seqtk)
+
+  > Li H. Seqtk: a fast and lightweight tool for processing FASTA or FASTQ sequences.
+
 #### Short read tools
 
 - [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)

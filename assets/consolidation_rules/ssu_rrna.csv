@@ -1,0 +1,6 @@
+driver,rank,taxon,target
+silva=138.2,Family,Mitochondria,silva=138.2
+silva=138.2,Order,Chloroplast,pr2=5.1.0
+silva=138.2,Domain,Bacteria,sbdi-gtdb=R11-RS232-2
+silva=138.2,Domain,Archaea,sbdi-gtdb=R11-RS232-2
+silva=138.2,Domain,Eukaryota,pr2=5.1.0

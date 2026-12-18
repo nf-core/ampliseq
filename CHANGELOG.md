@@ -3,6 +3,20 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## nf-core/ampliseq version 3.3.0dev - [YYYY-MM-DD]
+
+### `Added`
+
+### `Changed`
+
+- [#1168](https://github.com/nf-core/ampliseq/pull/1168) - Change version to 3.3.0dev (by @erikrikarddaniel)
+
+### `Fixed`
+
+### `Dependencies`
+
+### `Removed`
+
 ## nf-core/ampliseq version 3.2.0 - [2026-12-15]
 
 ### `Added`

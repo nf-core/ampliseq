@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Changed`
 
+- [#1167](https://github.com/nf-core/ampliseq/pull/1167) - The documentation of the `ssu_rrna` consolidation preset states what the preset was tested on, and that chloroplast ASVs have `Eukaryota:plas` in the consolidated `Domain` column (by @erikrikarddaniel)
 - [#1168](https://github.com/nf-core/ampliseq/pull/1168) - Change version to 3.3.0dev (by @erikrikarddaniel)
 
 ### `Fixed`

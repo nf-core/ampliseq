@@ -99,7 +99,7 @@
                     "python": "3.9.1"
                 },
                 "Workflow": {
-                    "nf-core/ampliseq": "v3.2.0"
+                    "nf-core/ampliseq": "v3.3.0dev"
                 }
             },
             [

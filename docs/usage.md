@@ -345,8 +345,11 @@ A `--dada_ref_taxonomy` value from a profile, parameter file or configuration fi
 
 `--consolidation_rules ssu_rrna` is the only preset (`assets/consolidation_rules/ssu_rrna.csv`).
 It uses SILVA 138.2 as the driver, and its databases cover the small subunit rRNA gene of bacteria and archaea (16S) and of eukaryotes (18S).
-It has not been tested on any amplicon region.
-Chloroplast sequences go to PR2 5.1.0 (the PR2 name of a plastid is e.g. `Eukaryota:plas`), and mitochondrial sequences stay with SILVA, which has them as a bacterial family.
+It was run on paired-end V3-V4 16S data with many chloroplast sequences and on the 515Y/926R 16S and 18S mock communities of [Yeh et al. 2021](https://doi.org/10.1111/1462-2920.15553), which showed that every rule applies and that the ASVs reach the intended database.
+It was not tested for accuracy, because the true composition is not known.
+Chloroplast sequences go to PR2 5.1.0, and mitochondrial sequences stay with SILVA, which has them as a bacterial family.
+PR2 names plastid sequences with a suffix on every rank, e.g. `Eukaryota:plas`, so the `Domain` column of the consolidated table holds `Eukaryota:plas` for chloroplast ASVs.
+PR2 gave few mitochondrial sequences a classification beyond the domain, which is why they stay with SILVA.
 PR2 holds partial-length sequences, so it can classify some regions less well than SILVA does.
 Sequences that SILVA classifies as Bacteria or Archaea, and that are not organelles, go to SBDI-GTDB R11-RS232-2, and eukaryotes go to PR2 5.1.0.
 The database versions are pinned, so the result does not change with the default database.
